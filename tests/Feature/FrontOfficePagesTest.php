@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Equipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,9 +13,15 @@ class FrontOfficePagesTest extends TestCase
 
     public function test_public_front_office_pages_render(): void
     {
-        foreach (['/', '/equipment', '/equipment/kit-solaire-nomade', '/assistant'] as $uri) {
+        foreach (['/', '/equipment', '/assistant'] as $uri) {
             $this->get($uri)->assertStatus(200);
         }
+
+        $equipment = Equipment::factory()->create([
+            'status' => Equipment::STATUS_AVAILABLE,
+        ]);
+
+        $this->get(route('equipment.show', $equipment))->assertStatus(200);
     }
 
     public function test_profile_and_reservations_require_a_verified_account(): void

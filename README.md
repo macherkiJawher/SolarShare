@@ -20,6 +20,7 @@ Plateforme de location et de partage d’équipements énergétiques, construite
    php artisan key:generate
    npm install
    php artisan migrate
+   php artisan storage:link
    npm run build
    ```
 
@@ -39,28 +40,27 @@ Avec XAMPP, ouvrir le panneau de contrôle XAMPP (dans cette installation, `C:\x
 Test-NetConnection 127.0.0.1 -Port 3306
 ```
 
-La base `solarshare` de cet environnement a été créée vide. Aucune migration n’a encore été exécutée sur MySQL ; `php artisan migrate:status` indique donc que la table de suivi des migrations n’existe pas.
+La base `solarshare` était vide avant son initialisation. Après vérification, les cinq migrations Laravel ont été exécutées en batch 1. `php artisan migrate:status` les indique toutes comme `Ran`. Aucune sauvegarde préalable n’était nécessaire, car aucune table ni donnée n’existait avant l’opération; aucune donnée de démonstration n’a été insérée.
 
 Le fichier `database/database.sqlite` a été conservé. Il contient le schéma SQLite initial du scaffold Laravel, antérieur aux colonnes SolarShare `phone`, `address` et `role`. L’environnement configuré utilise MySQL. Ne réutilisez pas ce fichier SQLite sans traiter explicitement cette divergence de schéma.
 
 ## Autorisations
 
-Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/admin`. Les visiteurs sont redirigés vers la connexion et les comptes non-admin reçoivent une réponse 403. Le fournisseur d’authentification est enregistré pour les mappings explicites ; Laravel peut aussi découvrir les Policies suivant la convention `App\Models\Equipment` / `App\Policies\EquipmentPolicy`. Les entités métier et leurs Policies restent à créer dans une phase ultérieure.
+Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/admin`. Les visiteurs sont redirigés vers la connexion et les comptes non-admin reçoivent une réponse 403. `EquipmentPolicy` est explicitement enregistrée pour contrôler la consultation, la modification et l’archivage des équipements.
 
 ## Interfaces SolarShare
 
 L’interface publique utilise `resources/views/layouts/front.blade.php` et l’espace administrateur utilise `resources/views/layouts/admin.blade.php`. Le design est construit avec Bootstrap 5, Sass et les entrées Vite existantes.
 
-- Pages publiques : `/`, `/equipment`, `/equipment/{slug}` et `/assistant`.
-- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit` et `/reservations`.
+- Pages publiques : `/`, `/equipment`, `/equipment/{equipment}` et `/assistant`.
+- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit`, `/reservations`, `/my-equipment` et `/equipment/create`.
 - Pages d’administration (compte vérifié avec le rôle `admin` requis) : `/admin`, `/admin/users`, `/admin/equipment` et `/admin/reservations`.
 
-Les cartes du catalogue et les indicateurs du tableau de bord admin sont explicitement signalés comme exemples de démonstration. Les autres listes affichent un état vide. Aucune donnée n’est enregistrée en base et aucun modèle, CRUD ou migration Equipment/Reservation n’a été ajouté. L’assistant est une maquette et n’est pas connecté à Gemini.
+Le catalogue affiche les équipements disponibles enregistrés en base; les annonces d’un propriétaire restent dans son espace jusqu’à validation. Les données de démonstration du catalogue ont été retirées. Les indicateurs du tableau de bord admin restent des exemples de présentation. L’assistant est une maquette et n’est pas connecté à Gemini.
 
 Pour prévisualiser les interfaces en local, lancer le serveur Laravel et le serveur Vite dans deux terminaux :
 
 ```sh
-$env:SESSION_DRIVER = 'file'
 php artisan serve
 ```
 
@@ -68,7 +68,18 @@ php artisan serve
 npm run dev
 ```
 
-Dans l’environnement actuel, MySQL ne possède pas encore les tables de l’application et le transport de session configuré en base ne peut donc pas servir les pages. La variable PowerShell ci-dessus utilise temporairement des sessions fichiers, sans modifier `.env` ni la configuration MySQL. Les opérations d’authentification nécessitent toujours que les migrations existantes soient appliquées à une base de développement. Le front office est accessible sur `/`. Pour consulter le back office, connecter un compte vérifié auquel le rôle `admin` a été attribué hors du formulaire d’inscription.
+Les tables `users`, `sessions` et `password_reset_tokens` sont maintenant créées; le transport de session configuré en base peut donc fonctionner. Le front office est accessible sur `/`. Pour consulter le back office, connecter un compte vérifié auquel le rôle `admin` a été attribué hors du formulaire d’inscription.
+
+## Modèle de données (Phase 4)
+
+- `equipments` appartient à `users` via `owner_id`; les équipements utilisent SoftDeletes et un statut contrôlé (`DRAFT`, `PENDING`, `AVAILABLE`, `UNAVAILABLE`, `SUSPENDED`).
+- `reservations` référence `equipments` et `users` via `equipment_id` et `renter_id`. Le prix journalier est conservé comme snapshot; les statuts contrôlés sont `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED` et `COMPLETED`.
+- Les suppressions physiques de propriétaires, locataires ou équipements associés à des réservations sont restreintes afin de préserver l’historique.
+- Les factories produisent des données pour les tests. Aucun seeder de démonstration n’a été ajouté et aucun enregistrement métier n’a été inséré dans MySQL.
+- Les propriétaires peuvent créer, modifier et archiver leurs équipements depuis `/my-equipment`. Les annonces sont créées au statut `PENDING`; seules celles au statut `AVAILABLE` apparaissent dans le catalogue public.
+- Les images acceptées (JPG, PNG, WEBP, 5 Mo maximum) sont stockées sur le disque Laravel `public`. Exécutez `php artisan storage:link` une fois pour les servir depuis le navigateur.
+
+Les tests automatisés utilisent SQLite en mémoire. Le pilote `pdo_mysql` est disponible; les cinq migrations MySQL sont appliquées et les tables métier sont vides. Les clés étrangères utilisent `RESTRICT` pour préserver l’historique. Sur cet environnement, `php artisan db:show` ne peut pas lire `performance_schema.session_status`; les métadonnées ont été vérifiées directement via `SHOW CREATE TABLE` et `information_schema`.
 
 ## Courriels
 

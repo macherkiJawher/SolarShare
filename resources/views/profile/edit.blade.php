@@ -23,6 +23,10 @@
                     <div class="col-md-6"><label class="form-label" for="profile-email">Adresse e-mail</label><input id="profile-email" class="form-control" value="{{ Auth::user()->email }}" readonly></div>
                 </div>
                 <div class="ss-empty-note mt-4">La modification des informations de profil sera activée dans une prochaine étape.</div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <a class="btn btn-primary ss-button" href="{{ route('equipment.mine') }}">Mes équipements</a>
+                    <a class="btn btn-outline-success ss-button" href="{{ route('equipment.create') }}">Ajouter un équipement</a>
+                </div>
             </div>
         </div>
     </section>

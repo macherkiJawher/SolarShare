@@ -43,6 +43,8 @@
                             <ul class="dropdown-menu dropdown-menu-end ss-dropdown" aria-labelledby="frontUserMenu">
                                 <li><a class="dropdown-item" href="{{ route('home') }}">Mon espace</a></li>
                                 <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Mon profil</a></li>
+                                <li><a class="dropdown-item" href="{{ route('equipment.mine') }}">Mes équipements</a></li>
+                                <li><a class="dropdown-item" href="{{ route('equipment.create') }}">Ajouter un équipement</a></li>
                                 <li><a class="dropdown-item" href="{{ route('reservations.index') }}">Mes réservations</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
