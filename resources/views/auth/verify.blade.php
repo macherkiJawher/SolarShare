@@ -1,13 +1,15 @@
-@extends('layouts.app')
+@extends('layouts.front')
+
+@section('title', 'Vérification de l’adresse e-mail — SolarShare')
 
 @section('content')
-<div class="container">
+<div class="container ss-auth-section">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Verify Your Email Address') }}</div>
+            <div class="card ss-auth-card">
+                <div class="card-header ss-auth-header">{{ __('Verify Your Email Address') }}</div>
 
-                <div class="card-body">
+                <div class="card-body ss-auth-body">
                     @if (session('resent'))
                         <div class="alert alert-success" role="alert">
                             {{ __('A fresh verification link has been sent to your email address.') }}

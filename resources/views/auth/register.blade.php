@@ -1,13 +1,15 @@
-@extends('layouts.app')
+@extends('layouts.front')
+
+@section('title', 'Créer un compte — SolarShare')
 
 @section('content')
-<div class="container">
+<div class="container ss-auth-section">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Register') }}</div>
+            <div class="card ss-auth-card">
+                <div class="card-header ss-auth-header">{{ __('Register') }}</div>
 
-                <div class="card-body">
+                <div class="card-body ss-auth-body">
                     <form method="POST" action="{{ route('register') }}">
                         @csrf
 

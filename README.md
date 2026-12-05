@@ -45,7 +45,30 @@ Le fichier `database/database.sqlite` a été conservé. Il contient le schéma 
 
 ## Autorisations
 
-Le middleware `admin` est enregistré dans Laravel 12. Les futures routes d’administration pourront utiliser `->middleware(['auth', 'admin'])` : les visiteurs seront redirigés vers la connexion et les comptes non-admin recevront une réponse 403. Le fournisseur d’authentification est enregistré pour les mappings explicites ; Laravel peut aussi découvrir les Policies suivant la convention `App\Models\Equipment` / `App\Policies\EquipmentPolicy`. Aucune route ni Policy métier n’est créée à cette étape.
+Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/admin`. Les visiteurs sont redirigés vers la connexion et les comptes non-admin reçoivent une réponse 403. Le fournisseur d’authentification est enregistré pour les mappings explicites ; Laravel peut aussi découvrir les Policies suivant la convention `App\Models\Equipment` / `App\Policies\EquipmentPolicy`. Les entités métier et leurs Policies restent à créer dans une phase ultérieure.
+
+## Interfaces SolarShare
+
+L’interface publique utilise `resources/views/layouts/front.blade.php` et l’espace administrateur utilise `resources/views/layouts/admin.blade.php`. Le design est construit avec Bootstrap 5, Sass et les entrées Vite existantes.
+
+- Pages publiques : `/`, `/equipment`, `/equipment/{slug}` et `/assistant`.
+- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit` et `/reservations`.
+- Pages d’administration (compte vérifié avec le rôle `admin` requis) : `/admin`, `/admin/users`, `/admin/equipment` et `/admin/reservations`.
+
+Les cartes du catalogue et les indicateurs du tableau de bord admin sont explicitement signalés comme exemples de démonstration. Les autres listes affichent un état vide. Aucune donnée n’est enregistrée en base et aucun modèle, CRUD ou migration Equipment/Reservation n’a été ajouté. L’assistant est une maquette et n’est pas connecté à Gemini.
+
+Pour prévisualiser les interfaces en local, lancer le serveur Laravel et le serveur Vite dans deux terminaux :
+
+```sh
+$env:SESSION_DRIVER = 'file'
+php artisan serve
+```
+
+```sh
+npm run dev
+```
+
+Dans l’environnement actuel, MySQL ne possède pas encore les tables de l’application et le transport de session configuré en base ne peut donc pas servir les pages. La variable PowerShell ci-dessus utilise temporairement des sessions fichiers, sans modifier `.env` ni la configuration MySQL. Les opérations d’authentification nécessitent toujours que les migrations existantes soient appliquées à une base de développement. Le front office est accessible sur `/`. Pour consulter le back office, connecter un compte vérifié auquel le rôle `admin` a été attribué hors du formulaire d’inscription.
 
 ## Courriels
 

@@ -1,13 +1,15 @@
-@extends('layouts.app')
+@extends('layouts.front')
+
+@section('title', 'Confirmer le mot de passe — SolarShare')
 
 @section('content')
-<div class="container">
+<div class="container ss-auth-section">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Confirm Password') }}</div>
+            <div class="card ss-auth-card">
+                <div class="card-header ss-auth-header">{{ __('Confirm Password') }}</div>
 
-                <div class="card-body">
+                <div class="card-body ss-auth-body">
                     {{ __('Please confirm your password before continuing.') }}
 
                     <form method="POST" action="{{ route('password.confirm') }}">
