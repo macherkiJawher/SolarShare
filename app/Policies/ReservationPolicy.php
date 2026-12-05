@@ -8,6 +8,21 @@ use App\Models\Equipment;
 
 class ReservationPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
+    public function viewAdmin(User $user, Reservation $reservation): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
+    public function cancelAdmin(User $user, Reservation $reservation): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
     public function view(User $user, Reservation $reservation): bool
     {
         return $this->isRenter($user, $reservation)

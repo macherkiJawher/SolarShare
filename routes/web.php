@@ -46,5 +46,7 @@ Route::prefix('admin')
         Route::patch('/equipment/{equipment}/reject', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'reject'])->name('equipment.reject');
         Route::patch('/equipment/{equipment}/suspend', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'suspend'])->name('equipment.suspend');
         Route::patch('/equipment/{equipment}/reactivate', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'reactivate'])->name('equipment.reactivate');
-        Route::view('/reservations', 'admin.reservations.index')->name('reservations.index');
+        Route::get('/reservations', [App\Http\Controllers\Admin\ReservationManagementController::class, 'index'])->name('reservations.index');
+        Route::get('/reservations/{reservation}', [App\Http\Controllers\Admin\ReservationManagementController::class, 'show'])->name('reservations.show');
+        Route::patch('/reservations/{reservation}/cancel', [App\Http\Controllers\Admin\ReservationManagementController::class, 'cancel'])->name('reservations.cancel');
     });

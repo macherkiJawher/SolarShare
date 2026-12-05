@@ -6,6 +6,7 @@ use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Reservation extends Model
 {
@@ -53,6 +54,11 @@ class Reservation extends Model
     public function renter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'renter_id');
+    }
+
+    public function adminActions(): HasMany
+    {
+        return $this->hasMany(ReservationAdminAction::class);
     }
 
     public function getDurationInDaysAttribute(): int
