@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/equipment/{equipment}/edit', [App\Http\Controllers\EquipmentController::class, 'edit'])->name('equipment.edit');
     Route::put('/equipment/{equipment}', [App\Http\Controllers\EquipmentController::class, 'update'])->name('equipment.update');
     Route::delete('/equipment/{equipment}', [App\Http\Controllers\EquipmentController::class, 'destroy'])->name('equipment.destroy');
+    Route::patch('/equipment/{equipment}/resubmit', [App\Http\Controllers\EquipmentController::class, 'resubmit'])->name('equipment.resubmit');
     Route::get('/equipment/{equipment}/reservations/create', [App\Http\Controllers\ReservationController::class, 'create'])->name('reservations.create');
     Route::post('/equipment/{equipment}/reservations', [App\Http\Controllers\ReservationController::class, 'store'])->name('reservations.store');
 });
@@ -34,8 +35,13 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['admin', 'verified'])
     ->group(function () {
-        Route::view('/', 'admin.dashboard')->name('dashboard');
+        Route::get('/', [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::view('/users', 'admin.users.index')->name('users.index');
-        Route::view('/equipment', 'admin.equipment.index')->name('equipment.index');
+        Route::get('/equipment', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'index'])->name('equipment.index');
+        Route::get('/equipment/{equipment}', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'show'])->name('equipment.show');
+        Route::patch('/equipment/{equipment}/approve', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'approve'])->name('equipment.approve');
+        Route::patch('/equipment/{equipment}/reject', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'reject'])->name('equipment.reject');
+        Route::patch('/equipment/{equipment}/suspend', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'suspend'])->name('equipment.suspend');
+        Route::patch('/equipment/{equipment}/reactivate', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'reactivate'])->name('equipment.reactivate');
         Route::view('/reservations', 'admin.reservations.index')->name('reservations.index');
     });

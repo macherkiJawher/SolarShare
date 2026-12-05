@@ -22,4 +22,16 @@ class EquipmentPolicy
     {
         return $user->getKey() === $equipment->owner_id;
     }
+
+    public function moderate(User $user, Equipment $equipment): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
+    public function resubmit(User $user, Equipment $equipment): bool
+    {
+        return $user->getKey() === $equipment->owner_id
+            && $equipment->status === Equipment::STATUS_DRAFT
+            && $equipment->moderation_note !== null;
+    }
 }

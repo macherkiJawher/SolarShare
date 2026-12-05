@@ -47,9 +47,22 @@
                                         <span class="badge text-bg-light">{{ $statusLabels[$equipment->status] ?? $equipment->status }}</span>
                                     </div>
                                     <p class="ss-equipment-location">{{ $equipment->location }} · {{ number_format((float) $equipment->daily_price, 2, ',', ' ') }} €/jour</p>
+                                    @if ($equipment->moderation_note)
+                                        <div class="alert {{ $equipment->status === \App\Models\Equipment::STATUS_SUSPENDED ? 'alert-danger' : 'alert-warning' }} py-2 px-3 small">
+                                            <strong>{{ $equipment->status === \App\Models\Equipment::STATUS_SUSPENDED ? 'Motif de suspension' : 'Motif du rejet' }}</strong>
+                                            <div>{{ $equipment->moderation_note }}</div>
+                                        </div>
+                                    @endif
                                     <div class="d-flex flex-wrap gap-2">
                                         <a class="btn btn-outline-success btn-sm" href="{{ route('equipment.show', $equipment) }}">Consulter</a>
                                         <a class="btn btn-outline-secondary btn-sm" href="{{ route('equipment.edit', $equipment) }}">Modifier</a>
+                                        @if ($equipment->status === \App\Models\Equipment::STATUS_DRAFT && $equipment->moderation_note)
+                                            <form method="POST" action="{{ route('equipment.resubmit', $equipment) }}" onsubmit="return confirm('Soumettre à nouveau cet équipement pour validation ?');">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="btn btn-primary btn-sm" type="submit">Soumettre à nouveau</button>
+                                            </form>
+                                        @endif
                                         <form method="POST" action="{{ route('equipment.destroy', $equipment) }}" onsubmit="return confirm('Archiver cet équipement ? Il ne sera plus visible dans le catalogue.');">
                                             @csrf
                                             @method('DELETE')

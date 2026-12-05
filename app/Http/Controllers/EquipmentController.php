@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -129,6 +130,26 @@ class EquipmentController extends Controller
         return redirect()
             ->route('equipment.mine')
             ->with('success', 'Votre équipement a été mis à jour.');
+    }
+
+    public function resubmit(Equipment $equipment): RedirectResponse
+    {
+        $this->authorize('resubmit', $equipment);
+
+        DB::transaction(function () use ($equipment): void {
+            $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless(
+                $locked->status === Equipment::STATUS_DRAFT
+                    && $locked->moderation_note !== null,
+                422
+            );
+            $locked->status = Equipment::STATUS_PENDING;
+            $locked->save();
+        });
+
+        return redirect()
+            ->route('equipment.mine')
+            ->with('success', 'Votre équipement a été soumis à nouveau pour validation.');
     }
 
     public function destroy(Equipment $equipment): RedirectResponse
