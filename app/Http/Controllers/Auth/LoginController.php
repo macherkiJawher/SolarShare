@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
@@ -36,5 +40,27 @@ class LoginController extends Controller
     {
         $this->middleware('guest')->except('logout');
         $this->middleware('auth')->only('logout');
+    }
+
+    protected function attemptLogin(Request $request): bool
+    {
+        $user = User::query()
+            ->where('email', $request->string('email')->toString())
+            ->first();
+
+        if ($user !== null && ! $user->is_active) {
+            throw ValidationException::withMessages([
+                $this->username() => 'Votre compte a été désactivé. Veuillez contacter l’administration.',
+            ]);
+        }
+
+        return Auth::guard()->attempt(
+            [
+                'email' => $request->string('email')->toString(),
+                'password' => $request->input('password'),
+                'is_active' => true,
+            ],
+            $request->boolean('remember')
+        );
     }
 }

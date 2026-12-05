@@ -36,7 +36,10 @@ Route::prefix('admin')
     ->middleware(['admin', 'verified'])
     ->group(function () {
         Route::get('/', [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
-        Route::view('/users', 'admin.users.index')->name('users.index');
+        Route::get('/users', [App\Http\Controllers\Admin\UserManagementController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [App\Http\Controllers\Admin\UserManagementController::class, 'show'])->name('users.show');
+        Route::patch('/users/{user}/deactivate', [App\Http\Controllers\Admin\UserManagementController::class, 'deactivate'])->name('users.deactivate');
+        Route::patch('/users/{user}/reactivate', [App\Http\Controllers\Admin\UserManagementController::class, 'reactivate'])->name('users.reactivate');
         Route::get('/equipment', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'index'])->name('equipment.index');
         Route::get('/equipment/{equipment}', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'show'])->name('equipment.show');
         Route::patch('/equipment/{equipment}/approve', [App\Http\Controllers\Admin\EquipmentModerationController::class, 'approve'])->name('equipment.approve');
