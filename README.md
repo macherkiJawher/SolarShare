@@ -31,6 +31,28 @@ Plateforme de location et de partage d’équipements énergétiques, construite
 
 L’inscription, la connexion, la réinitialisation du mot de passe et la vérification de l’adresse e-mail sont fournies par le scaffolding Laravel UI. Les comptes reçoivent le rôle `user` par défaut. Les e-mails sont configurés sur le journal local (`MAIL_MAILER=log`) jusqu’à la configuration d’un serveur de messagerie.
 
+## MySQL sous Windows
+
+Avec XAMPP, ouvrir le panneau de contrôle XAMPP (dans cette installation, `C:\xampp2\xampp-control.exe`) et cliquer sur **Start** pour MySQL. Vérifier ensuite le port depuis PowerShell :
+
+```powershell
+Test-NetConnection 127.0.0.1 -Port 3306
+```
+
+La base `solarshare` de cet environnement a été créée vide. Aucune migration n’a encore été exécutée sur MySQL ; `php artisan migrate:status` indique donc que la table de suivi des migrations n’existe pas.
+
+Le fichier `database/database.sqlite` a été conservé. Il contient le schéma SQLite initial du scaffold Laravel, antérieur aux colonnes SolarShare `phone`, `address` et `role`. L’environnement configuré utilise MySQL. Ne réutilisez pas ce fichier SQLite sans traiter explicitement cette divergence de schéma.
+
+## Autorisations
+
+Le middleware `admin` est enregistré dans Laravel 12. Les futures routes d’administration pourront utiliser `->middleware(['auth', 'admin'])` : les visiteurs seront redirigés vers la connexion et les comptes non-admin recevront une réponse 403. Le fournisseur d’authentification est enregistré pour les mappings explicites ; Laravel peut aussi découvrir les Policies suivant la convention `App\Models\Equipment` / `App\Policies\EquipmentPolicy`. Aucune route ni Policy métier n’est créée à cette étape.
+
+## Courriels
+
+En développement, `MAIL_MAILER=log` conserve les notifications dans les journaux locaux. Pour envoyer de vrais e-mails, configurez dans le fichier `.env` local, non versionné, `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` et `MAIL_FROM_NAME`. Utilisez les paramètres et identifiants fournis par votre service SMTP ; ne placez jamais de secrets SMTP dans Git ou dans `.env.example`.
+
+`APP_URL` doit correspondre exactement à l’URL publique de l’application, avec le bon protocole et le bon domaine. Les liens de vérification sont signés ; un changement d’URL ou de clé d’application invalide les liens déjà envoyés.
+
 Pour lancer les tests :
 
 ```sh
