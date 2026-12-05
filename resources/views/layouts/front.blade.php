@@ -46,6 +46,7 @@
                                 <li><a class="dropdown-item" href="{{ route('equipment.mine') }}">Mes équipements</a></li>
                                 <li><a class="dropdown-item" href="{{ route('equipment.create') }}">Ajouter un équipement</a></li>
                                 <li><a class="dropdown-item" href="{{ route('reservations.index') }}">Mes réservations</a></li>
+                                <li><a class="dropdown-item" href="{{ route('reservations.received') }}">Demandes reçues</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form action="{{ route('logout') }}" method="POST">

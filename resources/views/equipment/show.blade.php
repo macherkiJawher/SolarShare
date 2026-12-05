@@ -45,10 +45,19 @@
                     </div>
 
                     @can('update', $equipment)
-                        <div class="ss-empty-note mt-4">Statut : {{ $statusLabels[$equipment->status] ?? $equipment->status }}. Les réservations seront disponibles dans une prochaine étape.</div>
+                        <div class="ss-empty-note mt-4">Statut : {{ $statusLabels[$equipment->status] ?? $equipment->status }}.</div>
                         <a class="btn btn-primary ss-button mt-3" href="{{ route('equipment.edit', $equipment) }}">Modifier mon équipement</a>
-                    @elsecan('view', $equipment)
-                        <div class="ss-empty-note mt-4">Les demandes de réservation seront disponibles dans une prochaine étape.</div>
+                    @endif
+                    @if ($equipment->status === \App\Models\Equipment::STATUS_AVAILABLE)
+                        @auth
+                            @if ((string) auth()->id() !== (string) $equipment->owner_id)
+                                @can('create', [\App\Models\Reservation::class, $equipment])
+                                    <a class="btn btn-primary ss-button mt-3" href="{{ route('reservations.create', $equipment) }}">Demander une réservation</a>
+                                @endcan
+                            @endif
+                        @else
+                            <a class="btn btn-primary ss-button mt-3" href="{{ route('login') }}">Connectez-vous pour réserver</a>
+                        @endauth
                     @endif
                     <a class="btn btn-outline-success ss-button mt-3" href="{{ route('equipment.index') }}">Continuer l’exploration</a>
                 </div>

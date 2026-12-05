@@ -21,7 +21,9 @@ class FrontOfficePagesTest extends TestCase
             'status' => Equipment::STATUS_AVAILABLE,
         ]);
 
-        $this->get(route('equipment.show', $equipment))->assertStatus(200);
+        $this->get(route('equipment.show', $equipment))
+            ->assertStatus(200)
+            ->assertSee('Connectez-vous pour réserver');
     }
 
     public function test_profile_and_reservations_require_a_verified_account(): void

@@ -46,14 +46,14 @@ Le fichier `database/database.sqlite` a été conservé. Il contient le schéma 
 
 ## Autorisations
 
-Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/admin`. Les visiteurs sont redirigés vers la connexion et les comptes non-admin reçoivent une réponse 403. `EquipmentPolicy` est explicitement enregistrée pour contrôler la consultation, la modification et l’archivage des équipements.
+Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/admin`. Les visiteurs sont redirigés vers la connexion et les comptes non-admin reçoivent une réponse 403. `EquipmentPolicy` et `ReservationPolicy` sont explicitement enregistrées; elles encadrent la propriété et les actions métier.
 
 ## Interfaces SolarShare
 
 L’interface publique utilise `resources/views/layouts/front.blade.php` et l’espace administrateur utilise `resources/views/layouts/admin.blade.php`. Le design est construit avec Bootstrap 5, Sass et les entrées Vite existantes.
 
 - Pages publiques : `/`, `/equipment`, `/equipment/{equipment}` et `/assistant`.
-- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit`, `/reservations`, `/my-equipment` et `/equipment/create`.
+- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit`, `/reservations`, `/reservations/received`, `/reservations/{reservation}`, `/equipment/{equipment}/reservations/create`, `/my-equipment` et `/equipment/create`.
 - Pages d’administration (compte vérifié avec le rôle `admin` requis) : `/admin`, `/admin/users`, `/admin/equipment` et `/admin/reservations`.
 
 Le catalogue affiche les équipements disponibles enregistrés en base; les annonces d’un propriétaire restent dans son espace jusqu’à validation. Les données de démonstration du catalogue ont été retirées. Les indicateurs du tableau de bord admin restent des exemples de présentation. L’assistant est une maquette et n’est pas connecté à Gemini.
@@ -77,6 +77,8 @@ Les tables `users`, `sessions` et `password_reset_tokens` sont maintenant créé
 - Les suppressions physiques de propriétaires, locataires ou équipements associés à des réservations sont restreintes afin de préserver l’historique.
 - Les factories produisent des données pour les tests. Aucun seeder de démonstration n’a été ajouté et aucun enregistrement métier n’a été inséré dans MySQL.
 - Les propriétaires peuvent créer, modifier et archiver leurs équipements depuis `/my-equipment`. Les annonces sont créées au statut `PENDING`; seules celles au statut `AVAILABLE` apparaissent dans le catalogue public.
+- Les demandes de réservation utilisent des périodes à date de fin exclusive : du 12 au 13 correspond à un jour. Le montant est calculé en centimes à partir du prix en base. Les décisions du propriétaire sont transactionnelles; les réservations acceptées qui se chevauchent sont refusées.
+- Les locataires gèrent leurs demandes depuis `/reservations`; les propriétaires traitent les demandes reçues depuis `/reservations/received`. L’acceptation, le refus et l’annulation disposent de routes `PATCH` dédiées et ne permettent pas de modifier librement le statut.
 - Les images acceptées (JPG, PNG, WEBP, 5 Mo maximum) sont stockées sur le disque Laravel `public`. Exécutez `php artisan storage:link` une fois pour les servir depuis le navigateur.
 
 Les tests automatisés utilisent SQLite en mémoire. Le pilote `pdo_mysql` est disponible; les cinq migrations MySQL sont appliquées et les tables métier sont vides. Les clés étrangères utilisent `RESTRICT` pour préserver l’historique. Sur cet environnement, `php artisan db:show` ne peut pas lire `performance_schema.session_status`; les métadonnées ont été vérifiées directement via `SHOW CREATE TABLE` et `information_schema`.

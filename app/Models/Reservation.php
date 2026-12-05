@@ -54,4 +54,9 @@ class Reservation extends Model
     {
         return $this->belongsTo(User::class, 'renter_id');
     }
+
+    public function getDurationInDaysAttribute(): int
+    {
+        return (int) $this->start_date->diffInDays($this->end_date);
+    }
 }
