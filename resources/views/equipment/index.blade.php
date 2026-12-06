@@ -98,7 +98,7 @@
                         <div class="col-md-6 col-xl-4">
                             <article class="ss-equipment-card h-100">
                                 <div class="ss-equipment-art">
-                                    <img class="ss-equipment-photo" src="{{ $equipment->image_url }}" alt="Photo de {{ $equipment->name }}" loading="lazy">
+                                    <img class="ss-equipment-photo" src="{{ $equipment->image_url }}" data-fallback-src="{{ asset('images/equipment-placeholder.svg') }}" data-equipment-image alt="Photo de {{ $equipment->name }}" loading="lazy">
                                     <span class="ss-equipment-category">{{ $equipment->category }}</span>
                                 </div>
                                 <div class="ss-equipment-card-body">

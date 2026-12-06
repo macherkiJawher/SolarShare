@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Equipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EquipmentModerationTest extends TestCase
@@ -61,7 +62,24 @@ class EquipmentModerationTest extends TestCase
         $this->actingAs($owner)
             ->get(route('equipment.mine'))
             ->assertOk()
+            ->assertSee('À corriger')
+            ->assertSee('Motif de correction')
             ->assertSee('La description doit préciser les informations techniques.');
+
+        $this->put(route('equipment.update', $equipment), [
+            'name' => 'Panneau corrigé',
+            'description' => 'La description contient maintenant les caractéristiques demandées.',
+            'category' => Equipment::CATEGORIES[0],
+            'brand' => 'SolarShare',
+            'power_watt' => 750,
+            'daily_price' => '19.50',
+            'location' => 'Lyon',
+            'status' => Equipment::STATUS_AVAILABLE,
+        ])->assertRedirect(route('equipment.mine'));
+
+        $this->assertSame(Equipment::STATUS_DRAFT, $equipment->fresh()->status);
+        $this->assertSame('La description doit préciser les informations techniques.', $equipment->fresh()->moderation_note);
+        $this->assertSame('Panneau corrigé', $equipment->fresh()->name);
 
         $this->actingAs($owner)
             ->patch(route('equipment.resubmit', $equipment))
@@ -70,6 +88,11 @@ class EquipmentModerationTest extends TestCase
         $equipment->refresh();
         $this->assertSame(Equipment::STATUS_PENDING, $equipment->status);
         $this->assertSame('La description doit préciser les informations techniques.', $equipment->moderation_note);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.equipment.approve', $equipment))
+            ->assertRedirect(route('admin.equipment.show', $equipment));
+        $this->assertSame(Equipment::STATUS_AVAILABLE, $equipment->fresh()->status);
     }
 
     public function test_reject_requires_a_moderation_note(): void
@@ -115,6 +138,45 @@ class EquipmentModerationTest extends TestCase
         $this->assertSame(Equipment::STATUS_AVAILABLE, $equipment->status);
         $this->assertNull($equipment->moderation_note);
         $this->get(route('equipment.index'))->assertSee($equipment->name);
+    }
+
+    public function test_admin_can_mark_available_equipment_unavailable_and_reactivate_it(): void
+    {
+        $admin = $this->admin();
+        $owner = User::factory()->create();
+        $equipment = Equipment::factory()->for($owner, 'owner')->create([
+            'status' => Equipment::STATUS_AVAILABLE,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.equipment.unavailable', $equipment), [
+                'moderation_note' => 'Le propriétaire a demandé une indisponibilité temporaire.',
+            ])
+            ->assertRedirect(route('admin.equipment.show', $equipment))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Equipment::STATUS_UNAVAILABLE, $equipment->fresh()->status);
+
+        $this->patch(route('admin.equipment.reactivate', $equipment))
+            ->assertRedirect(route('admin.equipment.show', $equipment));
+
+        $this->assertSame(Equipment::STATUS_AVAILABLE, $equipment->fresh()->status);
+        $this->assertNull($equipment->fresh()->moderation_note);
+    }
+
+    public function test_admin_unavailable_transition_requires_reason_and_non_admin_is_forbidden(): void
+    {
+        $equipment = Equipment::factory()->create(['status' => Equipment::STATUS_AVAILABLE]);
+        $this->actingAs($this->admin())
+            ->patch(route('admin.equipment.unavailable', $equipment), ['moderation_note' => ''])
+            ->assertSessionHasErrors('moderation_note');
+        $this->assertSame(Equipment::STATUS_AVAILABLE, $equipment->fresh()->status);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_USER]))
+            ->patch(route('admin.equipment.unavailable', $equipment), [
+                'moderation_note' => 'Motif de test assez long.',
+            ])
+            ->assertForbidden();
     }
 
     public function test_suspended_equipment_disappears_from_public_catalogue(): void
@@ -201,6 +263,37 @@ class EquipmentModerationTest extends TestCase
             ->assertSee('Panneau administration')
             ->assertViewHas('equipments', fn ($equipments) => $equipments->total() === 1
                 && $equipments->first()->is($match));
+    }
+
+    public function test_admin_equipment_detail_displays_a_saved_image_and_falls_back_when_it_is_missing(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+        $owner = User::factory()->create();
+        $imagePath = 'equipments/admin-preview.png';
+        Storage::disk('public')->put($imagePath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'));
+        $withImage = Equipment::factory()->for($owner, 'owner')->create([
+            'image' => $imagePath,
+            'status' => Equipment::STATUS_PENDING,
+        ]);
+        $withoutImage = Equipment::factory()->for($owner, 'owner')->create([
+            'image' => 'equipment-images/missing.png',
+            'status' => Equipment::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.equipment.index'))
+            ->assertOk()
+            ->assertSee('/storage/'.$imagePath);
+
+        $this->get(route('admin.equipment.show', $withImage))
+            ->assertOk()
+            ->assertSee('/storage/'.$imagePath);
+
+        $this->get(route('admin.equipment.show', $withoutImage))
+            ->assertOk()
+            ->assertSee('images/equipment-placeholder.svg')
+            ->assertDontSee('equipment-images/missing.png');
     }
 
     private function admin(): User

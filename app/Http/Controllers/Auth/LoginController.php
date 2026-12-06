@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
@@ -62,5 +64,14 @@ class LoginController extends Controller
             ],
             $request->boolean('remember')
         );
+    }
+
+    protected function authenticated(Request $request, Authenticatable $user): ?RedirectResponse
+    {
+        if ($user instanceof User && $user->role === User::ROLE_ADMIN) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return null;
     }
 }

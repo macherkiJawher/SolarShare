@@ -13,6 +13,9 @@
         <a class="ss-admin-nav-link {{ request()->routeIs('admin.reservations.*') ? 'active' : '' }}" href="{{ route('admin.reservations.index') }}">
             <span class="ss-nav-icon" aria-hidden="true">▤</span> Réservations
         </a>
+        <a class="ss-admin-nav-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}">
+            <span class="ss-nav-icon" aria-hidden="true">★</span> Avis
+        </a>
     </nav>
     <div class="ss-admin-sidebar-bottom mt-auto">
         <div class="ss-admin-help">

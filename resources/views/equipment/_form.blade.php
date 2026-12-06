@@ -26,9 +26,24 @@
             @error('category')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
         <div class="col-12">
-            <label class="form-label" for="description">Description <span class="text-danger">*</span></label>
+            <div class="ss-equipment-description-heading">
+                <label class="form-label mb-0" for="description">Description <span class="text-danger">*</span></label>
+                <button class="btn btn-outline-success btn-sm"
+                    type="button"
+                    data-description-generate
+                    data-url="{{ route('assistant.equipment-description') }}"
+                    data-csrf="{{ csrf_token() }}"
+                    aria-controls="description">
+                    Proposer une description avec SolarBot
+                </button>
+            </div>
             <textarea id="description" name="description" class="form-control @error('description') is-invalid @enderror" rows="5" maxlength="5000" required>{{ old('description', $equipment?->description) }}</textarea>
             @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <p class="small text-secondary mt-2 mb-0" data-description-status role="status"></p>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="description-characteristics">Caractéristiques complémentaires pour la suggestion <span class="text-secondary">(facultatif)</span></label>
+            <textarea id="description-characteristics" class="form-control" rows="2" maxlength="3000" data-description-characteristics placeholder="Saisissez uniquement des caractéristiques que vous avez vérifiées."></textarea>
         </div>
         <div class="col-md-6">
             <label class="form-label" for="brand">Marque</label>
@@ -58,7 +73,7 @@
         </div>
         <div class="col-lg-5">
             <span class="form-label d-block">Aperçu</span>
-            <img class="ss-form-image-preview" src="{{ $previewSource }}" data-default-src="{{ $previewSource }}" data-equipment-image-preview alt="Aperçu de l’image de l’équipement">
+            <img class="ss-form-image-preview" src="{{ $previewSource }}" data-default-src="{{ $previewSource }}" data-fallback-src="{{ asset('images/equipment-placeholder.svg') }}" data-equipment-image data-equipment-image-preview alt="Aperçu de l’image de l’équipement">
         </div>
         <div class="col-12">
             @if ($editing)

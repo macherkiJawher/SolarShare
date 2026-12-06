@@ -23,6 +23,21 @@ class ReservationPolicy
         return $user->role === User::ROLE_ADMIN;
     }
 
+    public function acceptAdmin(User $user, Reservation $reservation): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
+    public function rejectAdmin(User $user, Reservation $reservation): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
+    public function completeAdmin(User $user, Reservation $reservation): bool
+    {
+        return $user->role === User::ROLE_ADMIN;
+    }
+
     public function view(User $user, Reservation $reservation): bool
     {
         return $this->isRenter($user, $reservation)

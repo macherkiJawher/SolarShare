@@ -68,10 +68,17 @@ class Equipment extends Model
         return $this->hasMany(Reservation::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function getImageUrlAttribute(): string
     {
-        return $this->image
-            ? Storage::disk('public')->url($this->image)
-            : asset('images/equipment-placeholder.svg');
+        if ($this->image === null || ! Storage::disk('public')->exists($this->image)) {
+            return asset('images/equipment-placeholder.svg');
+        }
+
+        return Storage::disk('public')->url($this->image);
     }
 }

@@ -33,22 +33,27 @@
                 <span aria-hidden="true">☰</span>
             </button>
             <div class="ss-admin-breadcrumb">@yield('eyebrow', 'Administration') <span>/</span> <strong>@yield('page-title', 'Vue d’ensemble')</strong></div>
-            <div class="dropdown">
-                <button class="btn ss-admin-profile dropdown-toggle" id="adminProfileMenu" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="ss-avatar">{{ mb_substr(Auth::user()->name, 0, 1) }}</span>
-                    <span class="d-none d-sm-inline">{{ Auth::user()->name }}</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end ss-dropdown" aria-labelledby="adminProfileMenu">
-                    <li><span class="dropdown-item-text small text-secondary">Administrateur</span></li>
-                    <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Mon profil</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button class="dropdown-item" type="submit">Déconnexion</button>
-                        </form>
-                    </li>
-                </ul>
+            <div class="d-flex align-items-center gap-2">
+                <div class="dropdown">
+                    @include('partials.notifications-menu', ['notificationsMenuId' => 'adminNotificationsMenu'])
+                </div>
+                <div class="dropdown">
+                    <button class="btn ss-admin-profile dropdown-toggle" id="adminProfileMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="ss-avatar">{{ mb_substr(Auth::user()->name, 0, 1) }}</span>
+                        <span class="d-none d-sm-inline">{{ Auth::user()->name }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end ss-dropdown" aria-labelledby="adminProfileMenu">
+                        <li><span class="dropdown-item-text small text-secondary">Administrateur</span></li>
+                        <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Mon profil</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button class="dropdown-item" type="submit">Déconnexion</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </header>
 

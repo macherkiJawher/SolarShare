@@ -26,7 +26,7 @@
             <div class="row g-4 align-items-start">
                 <div class="col-lg-5">
                     <div class="ss-detail-art">
-                        <img class="ss-detail-photo" src="{{ $equipment->image_url }}" alt="Photo de {{ $equipment->name }}">
+                        <img class="ss-detail-photo" src="{{ $equipment->image_url }}" data-fallback-src="{{ asset('images/equipment-placeholder.svg') }}" data-equipment-image alt="Photo de {{ $equipment->name }}">
                     </div>
                     <div class="ss-form-panel mt-3">
                         <span class="d-block small text-secondary">Prix journalier</span>

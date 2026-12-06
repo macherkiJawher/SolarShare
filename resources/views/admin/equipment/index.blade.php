@@ -54,10 +54,11 @@
         </form>
         <div class="ss-table-wrap">
             <table class="table ss-admin-table">
-                <thead><tr><th>Équipement</th><th>Catégorie</th><th>Propriétaire</th><th>Prix / jour</th><th>Statut</th></tr></thead>
+                <thead><tr><th>Photo</th><th>Équipement</th><th>Catégorie</th><th>Propriétaire</th><th>Prix / jour</th><th>Statut</th></tr></thead>
                 <tbody>
                     @forelse ($equipments as $equipment)
                         <tr>
+                            <td><img class="ss-admin-equipment-thumbnail" src="{{ $equipment->image_url }}" data-fallback-src="{{ asset('images/equipment-placeholder.svg') }}" data-equipment-image alt="Photo de {{ $equipment->name }}" loading="lazy"></td>
                             <td><strong>{{ $equipment->name }}</strong><br><small class="text-secondary">{{ $equipment->location }} · {{ $equipment->created_at->format('d/m/Y') }}</small></td>
                             <td>{{ $equipment->category }}</td>
                             <td>{{ $equipment->owner?->name ?? '—' }}</td>
@@ -65,22 +66,22 @@
                             <td>
                                 @php
                                     $statusMeta = match ($equipment->status) {
-                                        \App\Models\Equipment::STATUS_PENDING => ['En attente', 'warning'],
-                                        \App\Models\Equipment::STATUS_AVAILABLE => ['Disponible', 'success'],
+                                        \App\Models\Equipment::STATUS_PENDING => ['En attente de validation', 'warning'],
+                                        \App\Models\Equipment::STATUS_AVAILABLE => ['Publié', 'success'],
                                         \App\Models\Equipment::STATUS_SUSPENDED => ['Suspendu', 'danger'],
                                         \App\Models\Equipment::STATUS_DRAFT => [
-                                            $equipment->moderation_note ? 'Rejeté' : 'Brouillon',
-                                            'secondary',
+                                            $equipment->moderation_note ? 'À corriger' : 'Brouillon — nouvelle soumission attendue',
+                                            $equipment->moderation_note ? 'warning' : 'secondary',
                                         ],
                                         default => ['Indisponible', 'secondary'],
                                     };
                                 @endphp
                                 <span class="badge text-bg-{{ $statusMeta[1] }}">{{ $statusMeta[0] }}</span>
-                                <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.equipment.show', $equipment) }}">Voir</a></div>
+                                <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.equipment.show', $equipment) }}">Gérer le statut</a></div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><div class="ss-table-empty"><span aria-hidden="true">▦</span><strong>Aucun équipement à afficher</strong><small>Ajustez les filtres ou créez une annonce depuis le site.</small></div></td></tr>
+                        <tr><td colspan="6"><div class="ss-table-empty"><span aria-hidden="true">▦</span><strong>Aucun équipement à afficher</strong><small>Ajustez les filtres ou créez une annonce depuis le site.</small></div></td></tr>
                     @endforelse
                 </tbody>
             </table>

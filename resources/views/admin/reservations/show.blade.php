@@ -14,6 +14,11 @@
     </div>
 
     <div class="row g-4">
+        <div class="col-12">
+            <section class="ss-admin-panel p-4">
+                @include('reservations._renter-information', ['renter' => $reservation->renter])
+            </section>
+        </div>
         <div class="col-lg-7">
             <section class="ss-admin-panel p-4">
                 <div class="d-flex justify-content-between align-items-start gap-3">
@@ -45,6 +50,40 @@
             </section>
         </div>
         <div class="col-lg-5">
+            @if ($reservation->status === \App\Models\Reservation::STATUS_PENDING)
+                <section class="ss-admin-panel p-4 mb-4">
+                    <h2 class="h5">Décision administrative</h2>
+                    <p class="small text-secondary">Les décisions sont consignées dans l’historique et communiquées aux personnes concernées.</p>
+                    @foreach ([
+                        ['accept', 'Accepter', 'success'],
+                        ['reject', 'Refuser', 'danger'],
+                    ] as [$action, $label, $buttonClass])
+                        <form class="mb-3" method="POST" action="{{ route('admin.reservations.'.$action, $reservation) }}" onsubmit="return confirm('{{ $label }} cette réservation ?');">
+                            @csrf
+                            @method('PATCH')
+                            <label class="form-label" for="reservation-{{ $action }}-reason">Motif pour {{ strtolower($label) }}</label>
+                            <textarea id="reservation-{{ $action }}-reason" class="form-control @error('reason') is-invalid @enderror" name="reason" rows="2" minlength="10" maxlength="2000" required>{{ old('reason') }}</textarea>
+                            @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <button class="btn btn-{{ $buttonClass }} mt-2" type="submit">{{ $label }} la réservation</button>
+                        </form>
+                    @endforeach
+                </section>
+            @elseif (
+                $reservation->status === \App\Models\Reservation::STATUS_ACCEPTED
+                && $reservation->end_date->toDateString() <= today()->toDateString()
+            )
+                <section class="ss-admin-panel p-4 mb-4">
+                    <h2 class="h5">Clôturer la réservation</h2>
+                    <form method="POST" action="{{ route('admin.reservations.complete', $reservation) }}" onsubmit="return confirm('Marquer cette réservation comme terminée ?');">
+                        @csrf
+                        @method('PATCH')
+                        <label class="form-label" for="reservation-complete-reason">Motif administratif</label>
+                        <textarea id="reservation-complete-reason" class="form-control @error('reason') is-invalid @enderror" name="reason" rows="3" minlength="10" maxlength="2000" required>{{ old('reason') }}</textarea>
+                        @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <button class="btn btn-success mt-3" type="submit">Marquer comme terminée</button>
+                    </form>
+                </section>
+            @endif
             @php
                 $cancellable = $reservation->status === \App\Models\Reservation::STATUS_PENDING
                     || (

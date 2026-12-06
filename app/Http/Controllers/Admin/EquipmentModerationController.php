@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminEquipmentIndexRequest;
 use App\Http\Requests\RejectEquipmentRequest;
+use App\Http\Requests\SetEquipmentUnavailableRequest;
 use App\Http\Requests\SuspendEquipmentRequest;
 use App\Models\Equipment;
+use App\Services\SolarShareNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -52,7 +54,7 @@ class EquipmentModerationController extends Controller
         return view('admin.equipment.show', compact('equipment'));
     }
 
-    public function approve(Equipment $equipment): RedirectResponse
+    public function approve(Equipment $equipment, SolarShareNotificationService $notifications): RedirectResponse
     {
         $result = DB::transaction(function () use ($equipment): string {
             $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
@@ -69,13 +71,21 @@ class EquipmentModerationController extends Controller
             return 'approved';
         });
 
+        if ($result === 'approved') {
+            $notifications->equipmentApproved($equipment, request()->user());
+        }
+
         return $this->moderationRedirect($result, $equipment, [
             'approved' => ['success', 'L’équipement a été approuvé et publié.'],
             'invalid' => ['error', 'Cet équipement ne peut plus être approuvé depuis son statut actuel.'],
         ]);
     }
 
-    public function reject(RejectEquipmentRequest $request, Equipment $equipment): RedirectResponse
+    public function reject(
+        RejectEquipmentRequest $request,
+        Equipment $equipment,
+        SolarShareNotificationService $notifications,
+    ): RedirectResponse
     {
         $result = DB::transaction(function () use ($request, $equipment): string {
             $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
@@ -92,13 +102,21 @@ class EquipmentModerationController extends Controller
             return 'rejected';
         });
 
+        if ($result === 'rejected') {
+            $notifications->equipmentRejected($equipment, $request->user(), $request->validated('moderation_note'));
+        }
+
         return $this->moderationRedirect($result, $equipment, [
-            'rejected' => ['success', 'L’équipement a été rejeté. Le motif est disponible pour son propriétaire.'],
-            'invalid' => ['error', 'Seul un équipement en attente peut être rejeté.'],
+            'rejected' => ['success', 'L’équipement a été retourné au propriétaire pour correction.'],
+            'invalid' => ['error', 'Seul un équipement en attente peut être retourné pour correction.'],
         ]);
     }
 
-    public function suspend(SuspendEquipmentRequest $request, Equipment $equipment): RedirectResponse
+    public function suspend(
+        SuspendEquipmentRequest $request,
+        Equipment $equipment,
+        SolarShareNotificationService $notifications,
+    ): RedirectResponse
     {
         $result = DB::transaction(function () use ($request, $equipment): string {
             $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
@@ -115,19 +133,54 @@ class EquipmentModerationController extends Controller
             return 'suspended';
         });
 
+        if ($result === 'suspended') {
+            $notifications->equipmentSuspended($equipment, $request->user(), $request->validated('moderation_note'));
+        }
+
         return $this->moderationRedirect($result, $equipment, [
             'suspended' => ['success', 'L’équipement a été suspendu et retiré du catalogue.'],
             'invalid' => ['error', 'Seul un équipement disponible peut être suspendu.'],
         ]);
     }
 
-    public function reactivate(Equipment $equipment): RedirectResponse
+    public function unavailable(
+        SetEquipmentUnavailableRequest $request,
+        Equipment $equipment,
+        SolarShareNotificationService $notifications,
+    ): RedirectResponse {
+        $reason = $request->validated('moderation_note');
+        $result = DB::transaction(function () use ($equipment, $reason): string {
+            $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
+            $this->authorize('moderate', $locked);
+
+            if ($locked->status !== Equipment::STATUS_AVAILABLE) {
+                return 'invalid';
+            }
+
+            $locked->status = Equipment::STATUS_UNAVAILABLE;
+            $locked->moderation_note = $reason;
+            $locked->save();
+
+            return 'unavailable';
+        });
+
+        if ($result === 'unavailable') {
+            $notifications->equipmentUnavailable($equipment, $request->user(), $reason);
+        }
+
+        return $this->moderationRedirect($result, $equipment, [
+            'unavailable' => ['success', 'L’équipement est maintenant indisponible.'],
+            'invalid' => ['error', 'Seul un équipement disponible peut être rendu indisponible.'],
+        ]);
+    }
+
+    public function reactivate(Equipment $equipment, SolarShareNotificationService $notifications): RedirectResponse
     {
         $result = DB::transaction(function () use ($equipment): string {
             $locked = Equipment::query()->whereKey($equipment->getKey())->lockForUpdate()->firstOrFail();
             $this->authorize('moderate', $locked);
 
-            if ($locked->status !== Equipment::STATUS_SUSPENDED) {
+            if (! in_array($locked->status, [Equipment::STATUS_SUSPENDED, Equipment::STATUS_UNAVAILABLE], true)) {
                 return 'invalid';
             }
 
@@ -138,9 +191,13 @@ class EquipmentModerationController extends Controller
             return 'reactivated';
         });
 
+        if ($result === 'reactivated') {
+            $notifications->equipmentReactivated($equipment, request()->user());
+        }
+
         return $this->moderationRedirect($result, $equipment, [
             'reactivated' => ['success', 'L’équipement suspendu a été réactivé.'],
-            'invalid' => ['error', 'Seul un équipement suspendu peut être réactivé.'],
+            'invalid' => ['error', 'Seul un équipement suspendu ou indisponible peut être réactivé.'],
         ]);
     }
 

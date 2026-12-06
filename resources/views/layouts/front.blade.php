@@ -32,6 +32,9 @@
                         <li class="nav-item"><a class="nav-link ss-login-link" href="{{ route('login') }}">Connexion</a></li>
                         <li class="nav-item"><a class="btn btn-primary ss-nav-cta" href="{{ route('register') }}">Créer un compte</a></li>
                     @else
+                        <li class="nav-item dropdown ss-notifications-nav-item">
+                            @include('partials.notifications-menu', ['notificationsMenuId' => 'frontNotificationsMenu'])
+                        </li>
                         @if (Auth::user()->role === \App\Models\User::ROLE_ADMIN)
                             <li class="nav-item"><a class="nav-link" href="{{ route('admin.dashboard') }}">Administration</a></li>
                         @endif

@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ReservationAdminAction extends Model
 {
     public const ACTION_CANCELLED = 'CANCELLED';
+    public const ACTION_ACCEPTED = 'ACCEPTED';
+    public const ACTION_REJECTED = 'REJECTED';
+    public const ACTION_COMPLETED = 'COMPLETED';
 
     protected $fillable = [
         'reservation_id',

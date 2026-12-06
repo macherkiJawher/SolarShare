@@ -23,7 +23,13 @@ class StoreEquipmentRequest extends FormRequest
             'power_watt' => ['nullable', 'integer', 'min:1', 'max:4294967295'],
             'daily_price' => ['required', 'numeric', 'gt:0', 'max:99999999.99', 'decimal:0,2'],
             'location' => ['required', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'mimetypes:image/jpeg,image/png,image/webp',
+                'max:5120',
+            ],
         ];
     }
 
@@ -36,6 +42,7 @@ class StoreEquipmentRequest extends FormRequest
             'daily_price.decimal' => 'Le prix journalier doit comporter au maximum deux décimales.',
             'image.image' => 'Le fichier doit être une image valide.',
             'image.mimes' => 'L’image doit être au format JPG, PNG ou WEBP.',
+            'image.mimetypes' => 'Le type MIME de l’image doit être JPG, PNG ou WEBP.',
             'image.max' => 'L’image ne doit pas dépasser 5 Mo.',
         ];
     }

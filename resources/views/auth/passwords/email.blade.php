@@ -3,47 +3,25 @@
 @section('title', 'Réinitialiser le mot de passe — SolarShare')
 
 @section('content')
-<div class="container ss-auth-section">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card ss-auth-card">
-                <div class="card-header ss-auth-header">{{ __('Reset Password') }}</div>
-
-                <div class="card-body ss-auth-body">
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
-
-                    <form method="POST" action="{{ route('password.email') }}">
-                        @csrf
-
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
-
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Send Password Reset Link') }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+<section class="container ss-auth-section">
+    <div class="card ss-auth-card ss-auth-card-otp">
+        <div class="card-header ss-auth-header">Mot de passe oublié ?</div>
+        <div class="card-body ss-auth-body">
+            <p class="text-secondary">Indiquez l’adresse e-mail de votre compte. Si elle est enregistrée, vous recevrez un code à 6 chiffres.</p>
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+            @endif
+            <form method="POST" action="{{ route('password.email') }}">
+                @csrf
+                <div class="mb-3">
+                    <label class="form-label" for="email">Adresse e-mail</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" class="form-control @error('email') is-invalid @enderror" required autofocus>
+                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-            </div>
+                <button class="btn btn-primary ss-auth-submit" type="submit">Envoyer un code</button>
+            </form>
+            <a class="ss-auth-secondary-link" href="{{ route('login') }}">Retour à la connexion</a>
         </div>
     </div>
-</div>
+</section>
 @endsection

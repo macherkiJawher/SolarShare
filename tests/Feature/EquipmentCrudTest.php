@@ -255,7 +255,13 @@ class EquipmentCrudTest extends TestCase
 
         $storedImage = Equipment::query()->firstOrFail()->image;
         $this->assertNotNull($storedImage);
+        $this->assertStringStartsWith('equipments/', $storedImage);
         Storage::disk('public')->assertExists($storedImage);
+        $this->assertSame('/storage/'.$storedImage, Equipment::query()->firstOrFail()->image_url);
+        $this->actingAs($owner)
+            ->get(route('equipment.mine'))
+            ->assertOk()
+            ->assertSee('/storage/'.$storedImage);
 
         $this->from(route('equipment.create'))
             ->post(route('equipment.store'), array_merge($this->validEquipmentData(), [
@@ -312,6 +318,74 @@ class EquipmentCrudTest extends TestCase
 
         Storage::disk('public')->assertMissing($oldPath);
         Storage::disk('public')->assertExists($equipment->fresh()->image);
+        $this->assertStringStartsWith('equipments/', $equipment->fresh()->image);
+    }
+
+    public function test_updating_without_a_new_image_keeps_the_existing_file_and_path(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+        $imagePath = 'equipment-images/keep.png';
+        Storage::disk('public')->put($imagePath, $this->pngContent());
+        $equipment = Equipment::factory()->for($owner, 'owner')->create(['image' => $imagePath]);
+
+        $this->actingAs($owner)
+            ->put(route('equipment.update', $equipment), $this->validEquipmentData())
+            ->assertRedirect(route('equipment.mine'));
+
+        $this->assertSame($imagePath, $equipment->fresh()->image);
+        Storage::disk('public')->assertExists($imagePath);
+    }
+
+    public function test_missing_equipment_image_uses_the_local_placeholder(): void
+    {
+        Storage::fake('public');
+        $equipment = Equipment::factory()->create([
+            'image' => 'equipment-images/missing.png',
+            'status' => Equipment::STATUS_AVAILABLE,
+        ]);
+
+        $this->assertStringEndsWith('/images/equipment-placeholder.svg', $equipment->image_url);
+
+        $this->get(route('equipment.show', $equipment))
+            ->assertOk()
+            ->assertSee('images/equipment-placeholder.svg')
+            ->assertDontSee('equipment-images/missing.png');
+    }
+
+    public function test_public_and_owner_equipment_pages_use_storage_urls_and_placeholders(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+        $imagePath = 'equipments/catalog.png';
+        Storage::disk('public')->put($imagePath, $this->pngContent());
+        $withImage = Equipment::factory()->for($owner, 'owner')->create([
+            'image' => $imagePath,
+            'status' => Equipment::STATUS_AVAILABLE,
+        ]);
+        $missingImage = Equipment::factory()->for($owner, 'owner')->create([
+            'image' => 'equipments/missing.png',
+            'status' => Equipment::STATUS_AVAILABLE,
+        ]);
+
+        $this->get(route('equipment.index'))
+            ->assertOk()
+            ->assertSee('/storage/'.$imagePath)
+            ->assertSee('images/equipment-placeholder.svg');
+
+        $this->get(route('equipment.show', $withImage))
+            ->assertOk()
+            ->assertSee('/storage/'.$imagePath);
+        $this->get(route('equipment.show', $missingImage))
+            ->assertOk()
+            ->assertSee('images/equipment-placeholder.svg')
+            ->assertDontSee('equipments/missing.png');
+
+        $this->actingAs($owner)
+            ->get(route('equipment.mine'))
+            ->assertOk()
+            ->assertSee('/storage/'.$imagePath)
+            ->assertSee('images/equipment-placeholder.svg');
     }
 
     private function validEquipmentData(): array

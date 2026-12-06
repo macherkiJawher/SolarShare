@@ -6,6 +6,8 @@ use App\Http\Requests\EquipmentIndexRequest;
 use App\Http\Requests\StoreEquipmentRequest;
 use App\Http\Requests\UpdateEquipmentRequest;
 use App\Models\Equipment;
+use App\Models\Review;
+use App\Services\SolarShareNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
+use Throwable;
 
 class EquipmentController extends Controller
 {
@@ -79,16 +82,29 @@ class EquipmentController extends Controller
         return view('equipment.create', ['equipment' => null]);
     }
 
-    public function store(StoreEquipmentRequest $request): RedirectResponse
+    public function store(StoreEquipmentRequest $request, SolarShareNotificationService $notifications): RedirectResponse
     {
         $data = $request->validated();
         $image = $data['image'] ?? null;
         unset($data['image']);
+        $imagePath = $image ? $this->storeImage($image) : null;
 
-        $equipment = $request->user()->equipments()->create(array_merge($data, [
-            'image' => $image ? $this->storeImage($image) : null,
-            'status' => Equipment::STATUS_PENDING,
-        ]));
+        try {
+            $equipment = DB::transaction(fn (): Equipment => $request->user()->equipments()->create(array_merge($data, [
+                'image' => $imagePath,
+                'status' => Equipment::STATUS_PENDING,
+            ])));
+        } catch (Throwable $exception) {
+            if ($imagePath !== null && ! Storage::disk('public')->delete($imagePath)) {
+                Log::warning('Unable to remove a newly uploaded SolarShare equipment image after creation failed.', [
+                    'image_path' => $imagePath,
+                ]);
+            }
+
+            throw $exception;
+        }
+
+        $notifications->equipmentSubmitted($equipment);
 
         return redirect()
             ->route('equipment.mine')
@@ -99,7 +115,34 @@ class EquipmentController extends Controller
     {
         $this->authorize('view', $equipment);
 
-        return view('equipment.show', compact('equipment'));
+        $ratingCounts = $equipment->reviews()
+            ->where('status', Review::STATUS_PUBLISHED)
+            ->selectRaw('rating, COUNT(*) as review_count')
+            ->groupBy('rating')
+            ->pluck('review_count', 'rating');
+        $ratingDistribution = collect(range(1, 5))
+            ->mapWithKeys(fn (int $rating): array => [$rating => (int) $ratingCounts->get($rating, 0)]);
+        $reviewCount = $ratingDistribution->sum();
+        $ratingTotal = 0;
+
+        foreach ($ratingDistribution as $rating => $count) {
+            $ratingTotal += $rating * $count;
+        }
+
+        $averageRating = $reviewCount > 0 ? $ratingTotal / $reviewCount : null;
+        $reviews = $equipment->reviews()
+            ->where('status', Review::STATUS_PUBLISHED)
+            ->with('reviewer:id,name')
+            ->latest()
+            ->paginate(10);
+
+        return view('equipment.show', compact(
+            'equipment',
+            'averageRating',
+            'ratingDistribution',
+            'reviewCount',
+            'reviews',
+        ));
     }
 
     public function edit(Equipment $equipment): View
@@ -116,12 +159,27 @@ class EquipmentController extends Controller
         unset($data['image']);
 
         $previousImage = $equipment->image;
+        $newImagePath = null;
         if ($image instanceof UploadedFile) {
-            $data['image'] = $this->storeImage($image);
+            $newImagePath = $this->storeImage($image);
+            $data['image'] = $newImagePath;
         }
 
-        $equipment->fill($data);
-        $equipment->save();
+        try {
+            DB::transaction(function () use ($equipment, $data): void {
+                $equipment->fill($data);
+                $equipment->save();
+            });
+        } catch (Throwable $exception) {
+            if ($newImagePath !== null && ! Storage::disk('public')->delete($newImagePath)) {
+                Log::warning('Unable to remove a newly uploaded SolarShare equipment image after an update failure.', [
+                    'equipment_id' => $equipment->getKey(),
+                    'image_path' => $newImagePath,
+                ]);
+            }
+
+            throw $exception;
+        }
 
         if ($previousImage !== $equipment->image) {
             $this->deleteUnusedImage($previousImage, $equipment);
@@ -132,7 +190,7 @@ class EquipmentController extends Controller
             ->with('success', 'Votre équipement a été mis à jour.');
     }
 
-    public function resubmit(Equipment $equipment): RedirectResponse
+    public function resubmit(Equipment $equipment, SolarShareNotificationService $notifications): RedirectResponse
     {
         $this->authorize('resubmit', $equipment);
 
@@ -146,6 +204,8 @@ class EquipmentController extends Controller
             $locked->status = Equipment::STATUS_PENDING;
             $locked->save();
         });
+
+        $notifications->equipmentSubmitted($equipment);
 
         return redirect()
             ->route('equipment.mine')
@@ -164,7 +224,7 @@ class EquipmentController extends Controller
 
     private function storeImage(UploadedFile $image): string
     {
-        $path = $image->store('equipment-images', 'public');
+        $path = $image->store('equipments', 'public');
 
         if ($path === false) {
             throw new RuntimeException('Impossible d’enregistrer l’image de cet équipement.');
@@ -175,7 +235,9 @@ class EquipmentController extends Controller
 
     private function deleteUnusedImage(?string $path, Equipment $equipment): void
     {
-        if ($path === null || ! str_starts_with($path, 'equipment-images/')) {
+        if ($path === null
+            || (! str_starts_with($path, 'equipments/')
+                && ! str_starts_with($path, 'equipment-images/'))) {
             return;
         }
 

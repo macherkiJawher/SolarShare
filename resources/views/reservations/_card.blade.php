@@ -1,7 +1,7 @@
 <article class="card ss-reservation-card">
     <div class="row g-0">
         <div class="col-md-4">
-            <img class="ss-reservation-photo" src="{{ $reservation->equipment->image_url }}" alt="Photo de {{ $reservation->equipment->name }}" loading="lazy">
+            <img class="ss-reservation-photo" src="{{ $reservation->equipment->image_url }}" data-fallback-src="{{ asset('images/equipment-placeholder.svg') }}" data-equipment-image alt="Photo de {{ $reservation->equipment->name }}" loading="lazy">
         </div>
         <div class="col-md-8">
             <div class="card-body p-4">
@@ -28,6 +28,13 @@
                         <span class="d-block small text-secondary">{{ number_format((float) $reservation->daily_price, 2, ',', ' ') }} € / jour</span>
                     </div>
                 </div>
+                @if ($mode === 'received')
+                    @include('reservations._renter-information', ['renter' => $reservation->renter])
+                @endif
+                <p class="small text-secondary mt-3 mb-1">Demande créée le {{ $reservation->created_at->format('d/m/Y à H:i') }}</p>
+                @if ($reservation->message)
+                    <p class="small mb-0"><strong>Message du locataire :</strong> {{ $reservation->message }}</p>
+                @endif
 
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
                     <a class="btn btn-outline-success btn-sm" href="{{ route('reservations.show', $reservation) }}">Détails</a>

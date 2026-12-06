@@ -20,6 +20,6 @@ class RejectEquipmentRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['moderation_note' => 'motif de rejet'];
+        return ['moderation_note' => 'motif de correction'];
     }
 }

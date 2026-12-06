@@ -2,12 +2,23 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
+use App\Notifications\EmailOtpNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['mail.default' => 'smtp']);
+        Notification::fake();
+    }
 
     public function test_a_user_can_register_with_optional_contact_details_and_must_verify_email(): void
     {
@@ -21,7 +32,7 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'SolarShare1!',
         ]);
 
-        $response->assertRedirect('/home');
+        $response->assertRedirect(route('verification.notice'));
         $this->assertDatabaseHas('users', [
             'email' => 'amina@example.com',
             'phone' => '+216 20 123 456',
@@ -31,6 +42,10 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->get('/home')->assertRedirect(route('verification.notice'));
+        Notification::assertSentTo(
+            User::where('email', 'amina@example.com')->firstOrFail(),
+            EmailOtpNotification::class,
+        );
     }
 
     public function test_contact_details_are_optional_during_registration(): void
@@ -40,7 +55,7 @@ class RegistrationTest extends TestCase
             'email' => 'sami@example.com',
             'password' => 'SolarShare1!',
             'password_confirmation' => 'SolarShare1!',
-        ])->assertRedirect('/home');
+        ])->assertRedirect(route('verification.notice'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'sami@example.com',

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -71,5 +73,25 @@ class RegisterController extends Controller
             'address' => $data['address'] ?? null,
             'password' => Hash::make($data['password']),
         ]);
+    }
+
+    protected function registered(Request $request, $user): RedirectResponse
+    {
+        if (config('mail.default') === 'log') {
+            $request->session()->forget('email_otp_resend_at');
+
+            return redirect()
+                ->route('verification.notice')
+                ->with('warning', 'Configurez un transport SMTP pour recevoir le code de vérification par e-mail.');
+        }
+
+        $request->session()->put(
+            'email_otp_resend_at',
+            time() + max(1, (int) config('services.otp.resend_cooldown_seconds', 60)),
+        );
+
+        return redirect()
+            ->route('verification.notice')
+            ->with('status', 'Un code de vérification à 6 chiffres a été envoyé à votre adresse e-mail.');
     }
 }

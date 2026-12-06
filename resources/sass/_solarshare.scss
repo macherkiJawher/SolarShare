@@ -156,6 +156,110 @@ a {
     color: var(--ss-green-dark);
 }
 
+.ss-notification-toggle {
+    position: relative;
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 0.7rem;
+    color: var(--ss-forest);
+}
+
+.ss-notification-toggle:hover,
+.ss-notification-toggle:focus-visible {
+    border-color: #b9d8c4;
+    background: var(--ss-green-soft);
+    color: var(--ss-green-dark);
+}
+
+.ss-notification-toggle::after {
+    margin-left: 0;
+}
+
+.ss-notification-bell {
+    position: relative;
+    display: inline-flex;
+    line-height: 1;
+}
+
+.ss-notification-count {
+    position: absolute;
+    top: -0.55rem;
+    right: -0.65rem;
+    display: inline-flex;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.2rem;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #c43b3b;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.ss-notification-mobile-label {
+    display: none;
+}
+
+.ss-notification-menu {
+    width: min(23rem, calc(100vw - 2rem));
+    max-height: min(70vh, 32rem);
+    overflow-y: auto;
+}
+
+.ss-notification-menu-heading,
+.ss-notification-all-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.75rem;
+}
+
+.ss-notification-menu-heading {
+    border-bottom: 1px solid var(--ss-border);
+}
+
+.ss-notification-preview {
+    white-space: normal;
+}
+
+.ss-notification-preview-title {
+    overflow: hidden;
+    color: var(--ss-forest);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ss-notification-preview-message {
+    display: -webkit-box !important;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.ss-notification-empty {
+    padding: 0.9rem 0.75rem;
+    color: var(--ss-muted);
+    text-align: center;
+}
+
+.ss-notification-all-link {
+    justify-content: center;
+    border-top: 1px solid var(--ss-border);
+    color: var(--ss-green-dark) !important;
+    font-weight: 800;
+    text-align: center;
+}
+
 .ss-flash-region {
     position: relative;
     z-index: 1;
@@ -179,6 +283,12 @@ a {
     border: 1px solid var(--ss-border);
     border-radius: 1.15rem;
     box-shadow: var(--ss-shadow);
+}
+
+.ss-auth-card-otp {
+    width: 100%;
+    max-width: 500px;
+    margin-inline: auto;
 }
 
 .ss-auth-header {
@@ -208,6 +318,58 @@ a {
     color: #45594d;
     font-size: 0.88rem;
     font-weight: 700;
+}
+
+.ss-auth-section.ss-auth-login,
+.ss-auth-section.ss-auth-register {
+    justify-content: center;
+    padding-right: max(1rem, calc(var(--bs-gutter-x) / 2));
+    padding-left: max(1rem, calc(var(--bs-gutter-x) / 2));
+}
+
+.ss-auth-card-login,
+.ss-auth-card-register {
+    width: 100%;
+}
+
+.ss-auth-card-login {
+    max-width: 450px;
+}
+
+.ss-auth-card-register {
+    max-width: 560px;
+}
+
+.ss-auth-card-login .form-label,
+.ss-auth-card-register .form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.ss-auth-card-login .form-control,
+.ss-auth-card-register .form-control {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+}
+
+.ss-auth-submit {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    font-weight: 800;
+}
+
+.ss-auth-secondary-link {
+    display: block;
+    margin-top: 1rem;
+    color: var(--ss-green-dark);
+    font-weight: 700;
+    text-align: center;
+}
+
+.ss-auth-secondary-link:hover {
+    color: var(--ss-green);
 }
 
 .ss-hero {
@@ -1005,6 +1167,61 @@ a {
     color: var(--ss-green);
 }
 
+.ss-admin-equipment-thumbnail {
+    display: block;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+}
+
+.ss-admin-equipment-photo {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    border-radius: 0.8rem;
+    object-fit: cover;
+}
+
+.ss-renter-information {
+    padding: 1rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 0.85rem;
+    background: #f8fbf8;
+}
+
+.ss-renter-avatar {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 3rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #e1f0e5;
+    color: var(--ss-green-dark);
+    font-weight: 800;
+}
+
+.ss-renter-stat {
+    display: flex;
+    min-height: 4.25rem;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.65rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 0.65rem;
+    background: #fff;
+}
+
+.ss-renter-stat strong {
+    color: var(--ss-forest);
+    font-size: 1.1rem;
+}
+
+.ss-renter-stat small {
+    color: var(--ss-muted);
+}
+
 .ss-form-panel {
     padding: clamp(1.2rem, 3vw, 2rem);
     border: 1px solid var(--ss-border);
@@ -1040,6 +1257,24 @@ a {
 }
 
 @media (max-width: 767.98px) {
+    .ss-review-admin-panel .ss-admin-table {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .ss-review-admin-panel .ss-admin-table th:nth-child(2),
+    .ss-review-admin-panel .ss-admin-table td:nth-child(2),
+    .ss-review-admin-panel .ss-admin-table th:nth-child(5),
+    .ss-review-admin-panel .ss-admin-table td:nth-child(5) {
+        display: none;
+    }
+
+    .ss-review-admin-panel .ss-admin-table th,
+    .ss-review-admin-panel .ss-admin-table td {
+        padding-right: 0.45rem;
+        padding-left: 0.45rem;
+    }
+
     .ss-reservation-photo {
         height: 210px;
         min-height: 0;
@@ -1251,6 +1486,209 @@ a {
 
 .ss-assistant-placeholder button {
     flex-shrink: 0;
+}
+
+.ss-solarbot-panel,
+.ss-solarbot-tool-panel {
+    min-width: 0;
+    border: 1px solid var(--ss-border);
+    border-radius: 1.1rem;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(27, 62, 45, 0.06);
+}
+
+.ss-solarbot-panel {
+    overflow: hidden;
+}
+
+.ss-solarbot-header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1.1rem 1.25rem;
+    border-bottom: 1px solid var(--ss-border);
+}
+
+.ss-solarbot-header .ss-assistant-orb {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    margin: 0;
+    border-radius: 0.9rem;
+    font-size: 1.35rem;
+}
+
+.ss-solarbot-header h2,
+.ss-solarbot-tool-panel h2 {
+    margin: 0;
+    color: var(--ss-forest);
+    font-size: 1.08rem;
+    font-weight: 800;
+}
+
+.ss-solarbot-header p,
+.ss-solarbot-tool-panel > p {
+    margin: 0.2rem 0 0;
+    color: var(--ss-muted);
+    font-size: 0.8rem;
+}
+
+.ss-solarbot-messages {
+    display: flex;
+    min-height: 340px;
+    max-height: 520px;
+    flex-direction: column;
+    gap: 0.8rem;
+    overflow-y: auto;
+    padding: 1.1rem;
+    background: #f8faf8;
+}
+
+.ss-solarbot-message {
+    width: fit-content;
+    max-width: min(90%, 560px);
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 0.9rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.ss-solarbot-message p {
+    margin: 0.2rem 0 0;
+    white-space: pre-wrap;
+}
+
+.ss-solarbot-user {
+    align-self: flex-end;
+    border-color: #c3e4cd;
+    background: #eaf6ed;
+}
+
+.ss-solarbot-sender {
+    color: var(--ss-green);
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.ss-solarbot-source {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 0.45rem;
+    padding: 0.16rem 0.5rem;
+    border: 1px solid #d6e9dc;
+    border-radius: 999px;
+    background: #f0f8f2;
+    color: #35664a;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.ss-equipment-description-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.ss-equipment-description-heading .form-label {
+    flex: 0 0 auto;
+}
+
+.ss-equipment-description-heading .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.ss-solarbot-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.75rem 1rem 0;
+}
+
+.ss-solarbot-compose {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+}
+
+.ss-solarbot-compose .form-control {
+    min-width: 0;
+    resize: vertical;
+}
+
+.ss-solarbot-compose .ss-button {
+    flex: 0 0 auto;
+}
+
+.ss-solarbot-status {
+    min-height: 1.4rem;
+    padding: 0 1rem 0.7rem;
+    color: var(--ss-muted);
+}
+
+.ss-solarbot-tool-panel {
+    padding: 1.2rem;
+}
+
+.ss-solarbot-tool-panel h2 {
+    margin-top: 0.25rem;
+}
+
+.ss-solarbot-tool-panel form {
+    margin-top: 1rem;
+}
+
+.ss-energy-result {
+    padding: 0.8rem;
+    border-radius: 0.75rem;
+    background: #f0f7f2;
+    overflow-wrap: anywhere;
+}
+
+.ss-energy-result p {
+    margin: 0.35rem 0;
+}
+
+.ss-solarbot-equipment-list {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+}
+
+.ss-solarbot-equipment-card {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.2rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 0.7rem;
+    background: #fff;
+    color: var(--ss-forest);
+    text-decoration: none;
+}
+
+.ss-solarbot-equipment-image {
+    grid-row: 1 / span 2;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+}
+
+.ss-solarbot-equipment-card:hover,
+.ss-solarbot-equipment-card:focus-visible {
+    border-color: var(--ss-green);
+    color: var(--ss-green);
+}
+
+.ss-solarbot-equipment-card span {
+    color: var(--ss-muted);
+    font-size: 0.78rem;
 }
 
 .ss-admin-body {
@@ -1735,7 +2173,13 @@ a {
 }
 
 .ss-table-wrap {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+}
+
+.ss-admin-panel {
+    min-width: 0;
 }
 
 .ss-admin-table {
@@ -1806,6 +2250,19 @@ a {
         padding-left: 0;
     }
 
+    .ss-notifications-nav-item {
+        padding: 0.25rem 0;
+    }
+
+    .ss-notification-mobile-label {
+        display: inline;
+    }
+
+    .ss-notification-menu {
+        right: 0;
+        left: auto;
+    }
+
     .ss-hero {
         padding: 4rem 0;
     }
@@ -1849,6 +2306,66 @@ a {
 }
 
 @media (max-width: 767.98px) {
+    .ss-equipment-description-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .ss-equipment-description-heading .btn {
+        white-space: normal;
+    }
+
+    .ss-auth-section.ss-auth-login,
+    .ss-auth-section.ss-auth-register {
+        min-height: calc(100vh - 140px);
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+
+    .ss-auth-card-login .ss-auth-body,
+    .ss-auth-card-register .ss-auth-body {
+        padding: 1.25rem;
+    }
+
+    .ss-solarbot-header {
+        flex-wrap: wrap;
+        padding: 0.85rem;
+    }
+
+    .ss-solarbot-header > div {
+        flex: 1 1 calc(100% - 65px);
+        min-width: 0;
+    }
+
+    .ss-solarbot-header .ms-auto {
+        margin-left: auto;
+    }
+
+    .ss-solarbot-messages {
+        min-height: 280px;
+        max-height: 55vh;
+        padding: 0.8rem;
+    }
+
+    .ss-solarbot-message {
+        max-width: 96%;
+    }
+
+    .ss-solarbot-compose {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 0.7rem 0.8rem;
+    }
+
+    .ss-solarbot-compose .ss-button {
+        width: 100%;
+    }
+
+    .ss-solarbot-prompts {
+        padding-right: 0.8rem;
+        padding-left: 0.8rem;
+    }
+
     .ss-section {
         padding: 3.8rem 0;
     }
@@ -1912,11 +2429,18 @@ a {
 
     .ss-admin-topbar {
         min-height: 64px;
+        gap: 0.5rem;
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
     }
 
     .ss-admin-breadcrumb {
         flex: 1;
+        min-width: 0;
+        overflow: hidden;
         font-size: 0.77rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .ss-admin-page-heading {

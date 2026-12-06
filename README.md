@@ -30,7 +30,7 @@ Plateforme de location et de partage d’équipements énergétiques, construite
    php artisan serve
    ```
 
-L’inscription, la connexion, la réinitialisation du mot de passe et la vérification de l’adresse e-mail sont fournies par le scaffolding Laravel UI. Les comptes reçoivent le rôle `user` par défaut. Les e-mails sont configurés sur le journal local (`MAIL_MAILER=log`) jusqu’à la configuration d’un serveur de messagerie.
+L’inscription et la connexion utilisent Laravel UI. La vérification de l’adresse e-mail et la réinitialisation du mot de passe utilisent des codes OTP à 6 chiffres, hachés en base et temporaires. Les comptes reçoivent le rôle `user` par défaut. Avec `MAIL_MAILER=log`, SolarShare n’écrit volontairement pas les codes dans les journaux et ne les envoie pas; un transport SMTP doit être configuré pour tester ces parcours.
 
 ## MySQL sous Windows
 
@@ -40,7 +40,7 @@ Avec XAMPP, ouvrir le panneau de contrôle XAMPP (dans cette installation, `C:\x
 Test-NetConnection 127.0.0.1 -Port 3306
 ```
 
-La base `solarshare` était vide avant son initialisation. Après vérification, les cinq migrations Laravel ont été exécutées en batch 1. `php artisan migrate:status` les indique toutes comme `Ran`. Aucune sauvegarde préalable n’était nécessaire, car aucune table ni donnée n’existait avant l’opération; aucune donnée de démonstration n’a été insérée.
+Consultez `php artisan migrate:status` pour connaître l’état réel des migrations de votre environnement. La migration `create_email_otp_challenges_table` ajoutée en Phase 13 doit être appliquée avant d’utiliser la vérification et la réinitialisation par OTP. Elle n’est pas exécutée automatiquement par les tests ou par cette documentation.
 
 Le fichier `database/database.sqlite` a été conservé. Il contient le schéma SQLite initial du scaffold Laravel, antérieur aux colonnes SolarShare `phone`, `address` et `role`. L’environnement configuré utilise MySQL. Ne réutilisez pas ce fichier SQLite sans traiter explicitement cette divergence de schéma.
 
@@ -53,10 +53,10 @@ Le middleware `admin` est enregistré dans Laravel 12 et protège les routes `/a
 L’interface publique utilise `resources/views/layouts/front.blade.php` et l’espace administrateur utilise `resources/views/layouts/admin.blade.php`. Le design est construit avec Bootstrap 5, Sass et les entrées Vite existantes.
 
 - Pages publiques : `/`, `/equipment`, `/equipment/{equipment}` et `/assistant`.
-- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit`, `/reservations`, `/reservations/received`, `/reservations/{reservation}`, `/equipment/{equipment}/reservations/create`, `/my-equipment` et `/equipment/create`.
-- Pages d’administration (compte vérifié avec le rôle `admin` requis) : `/admin`, `/admin/users`, `/admin/equipment` et `/admin/reservations`.
+- Pages réservées aux comptes connectés et vérifiés : `/home`, `/profile/edit`, `/reservations`, `/reservations/received`, `/reservations/{reservation}`, `/equipment/{equipment}/reservations/create`, `/my-equipment` et `/equipment/create`. Le profil permet de modifier les coordonnées et le mot de passe; changer l’adresse e-mail relance sa vérification.
+- Pages d’administration (compte vérifié avec le rôle `admin` requis) : `/admin`, `/admin/users`, `/admin/equipment`, `/admin/reservations` et `/admin/reviews`. Les décisions administratives sur les équipements et les réservations respectent les transitions autorisées et conservent leur historique.
 
-Le catalogue affiche les équipements disponibles enregistrés en base; les annonces d’un propriétaire restent dans son espace jusqu’à validation. Les données de démonstration du catalogue ont été retirées. Les indicateurs du tableau de bord admin restent des exemples de présentation. L’assistant est une maquette et n’est pas connecté à Gemini.
+Le catalogue affiche les équipements disponibles enregistrés en base; les annonces d’un propriétaire restent dans son espace jusqu’à validation. Les données de démonstration du catalogue ont été retirées. Les indicateurs du tableau de bord admin restent des exemples de présentation. SolarBot utilise Gemini lorsqu’il est configuré et disponible, sinon une réponse de secours Laravel; les réponses du chat affichent leur source. Les cartes de recommandation et calculs restent produits par Laravel.
 
 Pour prévisualiser les interfaces en local, lancer le serveur Laravel et le serveur Vite dans deux terminaux :
 
@@ -79,15 +79,19 @@ Les tables `users`, `sessions` et `password_reset_tokens` sont maintenant créé
 - Les propriétaires peuvent créer, modifier et archiver leurs équipements depuis `/my-equipment`. Les annonces sont créées au statut `PENDING`; seules celles au statut `AVAILABLE` apparaissent dans le catalogue public.
 - Les demandes de réservation utilisent des périodes à date de fin exclusive : du 12 au 13 correspond à un jour. Le montant est calculé en centimes à partir du prix en base. Les décisions du propriétaire sont transactionnelles; les réservations acceptées qui se chevauchent sont refusées.
 - Les locataires gèrent leurs demandes depuis `/reservations`; les propriétaires traitent les demandes reçues depuis `/reservations/received`. L’acceptation, le refus et l’annulation disposent de routes `PATCH` dédiées et ne permettent pas de modifier librement le statut.
-- Les images acceptées (JPG, PNG, WEBP, 5 Mo maximum) sont stockées sur le disque Laravel `public`. Exécutez `php artisan storage:link` une fois pour les servir depuis le navigateur.
+- Les nouvelles images acceptées (JPG, PNG, WEBP, 5 Mo maximum, type MIME vérifié) sont enregistrées dans `storage/app/public/equipments`; MySQL conserve leur chemin relatif. Les URLs du disque `public` sont relatives à l’origine courante (`/storage/...`), indépendamment de `APP_URL` et du port local. Les anciens fichiers `equipment-images/...` restent pris en charge et ne sont pas déplacés automatiquement. Exécutez `php artisan storage:link` une fois pour les servir depuis le navigateur.
 
 Les tests automatisés utilisent SQLite en mémoire. Le pilote `pdo_mysql` est disponible; les cinq migrations MySQL sont appliquées et les tables métier sont vides. Les clés étrangères utilisent `RESTRICT` pour préserver l’historique. Sur cet environnement, `php artisan db:show` ne peut pas lire `performance_schema.session_status`; les métadonnées ont été vérifiées directement via `SHOW CREATE TABLE` et `information_schema`.
 
 ## Courriels
 
-En développement, `MAIL_MAILER=log` conserve les notifications dans les journaux locaux. Pour envoyer de vrais e-mails, configurez dans le fichier `.env` local, non versionné, `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` et `MAIL_FROM_NAME`. Utilisez les paramètres et identifiants fournis par votre service SMTP ; ne placez jamais de secrets SMTP dans Git ou dans `.env.example`.
+Les codes de vérification d’adresse et de réinitialisation sont envoyés par le système de notifications Laravel et ne sont jamais inclus dans une URL. Les valeurs en base sont des hashes; le code expire après 10 minutes, est invalidé après usage et est limité à cinq tentatives. Les paramètres `OTP_EXPIRES_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN_SECONDS` et `OTP_RESET_SESSION_MINUTES` sont documentés dans `.env.example`. La commande `otp:prune`, planifiée quotidiennement, nettoie les challenges expirés.
 
-`APP_URL` doit correspondre exactement à l’URL publique de l’application, avec le bon protocole et le bon domaine. Les liens de vérification sont signés ; un changement d’URL ou de clé d’application invalide les liens déjà envoyés.
+Le mailer de journal `MAIL_MAILER=log` n’est volontairement pas utilisé pour les OTP, car il enregistrerait le code en clair dans `storage/logs/laravel.log`. Configurez un transport SMTP dans le `.env` local non versionné (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` et `MAIL_FROM_NAME`) pour recevoir les codes. Ne placez jamais de secrets SMTP dans Git ou dans `.env.example`.
+
+`APP_URL` doit correspondre à l’URL publique de l’application pour les liens absolus générés par Laravel. Les URLs des images du disque `public` restent relatives à l’origine courante.
+
+L’ancienne vérification signée `/email/verify/{id}/{hash}` et le parcours de réinitialisation par lien `/password/reset/{token}` ne sont plus utilisés. Le POST `/password/email` conserve son URL pour demander un code OTP; `password.update` n’accepte plus de lien ou de jeton URL et exige une étape OTP validée dans la session. La table historique `password_reset_tokens` reste présente afin de ne pas supprimer de données; elle n’est plus lue par le nouveau parcours.
 
 Pour lancer les tests :
 

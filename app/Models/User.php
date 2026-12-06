@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use App\Services\OtpService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -72,5 +73,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function reservationAdminActions(): HasMany
     {
         return $this->hasMany(ReservationAdminAction::class, 'admin_id');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'reviewer_id');
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        app(OtpService::class)->sendEmailVerificationCode($this);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipment;
 use App\Models\Reservation;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -428,6 +429,78 @@ class ReservationCrudTest extends TestCase
             ->assertViewHas('reservations', fn ($reservations) => $reservations->total() === 13
                 && $reservations->currentPage() === 2
                 && $reservations->count() === 1);
+    }
+
+    public function test_received_request_shows_owner_only_renter_details_and_calculated_statistics(): void
+    {
+        $owner = User::factory()->create();
+        $renter = User::factory()->create([
+            'name' => 'Nadia Ben Salem',
+            'email' => 'nadia@example.test',
+            'phone' => '+216 20 123 456',
+            'address' => 'Tunis',
+        ]);
+        $otherOwner = User::factory()->create();
+        $equipment = $this->availableEquipment($owner, ['name' => 'Panneau réservé']);
+
+        $currentReservation = $this->makeReservation($equipment, $renter, [
+            'message' => 'Je souhaite louer ce panneau.',
+        ]);
+        $completedReservation = $this->makeReservation($equipment, $renter, [
+            'status' => Reservation::STATUS_COMPLETED,
+        ]);
+        $this->makeReservation($equipment, $renter, [
+            'status' => Reservation::STATUS_CANCELLED,
+        ]);
+        Review::query()->create([
+            'reservation_id' => $completedReservation->getKey(),
+            'equipment_id' => $equipment->getKey(),
+            'reviewer_id' => $renter->getKey(),
+            'rating' => 5,
+            'comment' => 'Avis public de test',
+            'status' => Review::STATUS_PUBLISHED,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('reservations.received'))
+            ->assertOk()
+            ->assertSee('Informations sur le locataire')
+            ->assertSee($renter->name)
+            ->assertSee($renter->email)
+            ->assertSee($renter->phone)
+            ->assertSee($renter->address)
+            ->assertSee('Membre depuis '.$renter->created_at->format('d/m/Y'))
+            ->assertSee('Note moyenne reçue : non renseignée')
+            ->assertSee('Je souhaite louer ce panneau.')
+            ->assertSee(route('reservations.show', $currentReservation))
+            ->assertViewHas('reservations', function ($reservations): bool {
+                $renderedRenter = $reservations->first()->renter;
+
+                return $renderedRenter->reservations_count === 3
+                    && $renderedRenter->completed_reservations_count === 1
+                    && $renderedRenter->cancelled_reservations_count === 1
+                    && $renderedRenter->published_reviews_count === 1;
+            });
+
+        $this->get(route('reservations.show', $currentReservation))
+            ->assertOk()
+            ->assertSee($renter->phone)
+            ->assertSee($renter->address);
+
+        $this->actingAs($otherOwner)
+            ->get(route('reservations.received'))
+            ->assertOk()
+            ->assertDontSee($renter->email)
+            ->assertDontSee($renter->phone)
+            ->assertDontSee($renter->address);
+
+        $this->get(route('equipment.show', $equipment))
+            ->assertOk()
+            ->assertDontSee($renter->email)
+            ->assertDontSee($renter->phone)
+            ->assertDontSee($renter->address);
+
+        $this->get(route('reservations.show', $currentReservation))->assertForbidden();
     }
 
     public function test_renter_and_equipment_owner_can_view_complete_reservation_details(): void

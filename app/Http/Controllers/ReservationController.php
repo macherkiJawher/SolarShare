@@ -6,7 +6,10 @@ use App\Http\Requests\ReservationIndexRequest;
 use App\Http\Requests\StoreReservationRequest;
 use App\Models\Equipment;
 use App\Models\Reservation;
+use App\Models\Review;
+use App\Services\SolarShareNotificationService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +45,10 @@ class ReservationController extends Controller
         $query = Reservation::query()
             ->whereHas('equipment', fn (Builder $equipmentQuery) => $equipmentQuery
                 ->where('owner_id', $request->user()->getAuthIdentifier()))
-            ->with(['equipment.owner', 'renter']);
+            ->with([
+                'equipment.owner',
+                'renter' => fn (Relation $renterQuery) => $this->addRenterStatistics($renterQuery),
+            ]);
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -61,7 +67,11 @@ class ReservationController extends Controller
         return view('reservations.create', compact('equipment'));
     }
 
-    public function store(StoreReservationRequest $request, Equipment $equipment): RedirectResponse
+    public function store(
+        StoreReservationRequest $request,
+        Equipment $equipment,
+        SolarShareNotificationService $notifications,
+    ): RedirectResponse
     {
         $data = $request->validated();
 
@@ -98,6 +108,8 @@ class ReservationController extends Controller
             return $reservation;
         });
 
+        $notifications->reservationRequested($reservation);
+
         return redirect()
             ->route('reservations.show', $reservation)
             ->with('success', 'Votre demande de réservation a été envoyée au propriétaire.');
@@ -106,12 +118,16 @@ class ReservationController extends Controller
     public function show(Reservation $reservation): View
     {
         $this->authorize('view', $reservation);
-        $reservation->load(['equipment.owner', 'renter']);
+        $reservation->load([
+            'equipment.owner',
+            'renter' => fn (Relation $renterQuery) => $this->addRenterStatistics($renterQuery),
+            'review',
+        ]);
 
         return view('reservations.show', compact('reservation'));
     }
 
-    public function accept(Reservation $reservation): RedirectResponse
+    public function accept(Reservation $reservation, SolarShareNotificationService $notifications): RedirectResponse
     {
         $result = DB::transaction(function () use ($reservation): string {
             $lockedReservation = $this->lockReservationWithEquipment($reservation);
@@ -155,12 +171,14 @@ class ReservationController extends Controller
             return redirect()->route('reservations.show', $reservation)->with('error', $message);
         }
 
+        $notifications->reservationAccepted($reservation);
+
         return redirect()
             ->route('reservations.show', $reservation)
             ->with('success', 'La demande de réservation a été acceptée.');
     }
 
-    public function reject(Reservation $reservation): RedirectResponse
+    public function reject(Reservation $reservation, SolarShareNotificationService $notifications): RedirectResponse
     {
         $result = DB::transaction(function () use ($reservation): string {
             $lockedReservation = $this->lockReservationWithEquipment($reservation);
@@ -182,12 +200,14 @@ class ReservationController extends Controller
                 ->with('error', 'Seule une demande en attente peut être refusée.');
         }
 
+        $notifications->reservationRejected($reservation);
+
         return redirect()
             ->route('reservations.show', $reservation)
             ->with('success', 'La demande de réservation a été refusée.');
     }
 
-    public function cancel(Reservation $reservation): RedirectResponse
+    public function cancel(Reservation $reservation, SolarShareNotificationService $notifications): RedirectResponse
     {
         $result = DB::transaction(function () use ($reservation): string {
             $lockedReservation = Reservation::query()
@@ -223,6 +243,8 @@ class ReservationController extends Controller
                 ->with('error', 'Cette réservation ne peut plus être annulée selon son statut ou sa date de début.');
         }
 
+        $notifications->reservationCancelledByRenter($reservation);
+
         return redirect()
             ->route('reservations.show', $reservation)
             ->with('success', 'Votre réservation a été annulée.');
@@ -242,6 +264,19 @@ class ReservationController extends Controller
         $lockedReservation->setRelation('equipment', $equipment);
 
         return $lockedReservation;
+    }
+
+    private function addRenterStatistics(Relation $query): void
+    {
+        $query->withCount([
+            'reservations',
+            'reservations as completed_reservations_count' => fn (Builder $reservations) => $reservations
+                ->where('status', Reservation::STATUS_COMPLETED),
+            'reservations as cancelled_reservations_count' => fn (Builder $reservations) => $reservations
+                ->where('status', Reservation::STATUS_CANCELLED),
+            'reviews as published_reviews_count' => fn (Builder $reviews) => $reviews
+                ->where('status', Review::STATUS_PUBLISHED),
+        ]);
     }
 
     private function decimalToCents(string $amount): int

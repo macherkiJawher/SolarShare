@@ -82,11 +82,21 @@ class ReservationManagementTest extends TestCase
             'daily_price' => '19.95',
             'total_price' => '39.90',
         ]);
+        $renter = $reservation->renter;
+        $renter->forceFill([
+            'phone' => '+216 20 123 456',
+            'address' => 'Tunis',
+        ])->save();
 
         $this->actingAs($this->admin())
             ->get(route('admin.reservations.show', $reservation))
             ->assertOk()
             ->assertSee($reservation->renter->name)
+            ->assertSee($reservation->renter->email)
+            ->assertSee('+216 20 123 456')
+            ->assertSee('Tunis')
+            ->assertSee('Informations sur le locataire')
+            ->assertSee('Note moyenne reçue : non renseignée')
             ->assertSee($reservation->equipment->owner->name)
             ->assertSee($reservation->equipment->name)
             ->assertSee('19,95 €')
@@ -123,6 +133,95 @@ class ReservationManagementTest extends TestCase
             'reservation_id' => $reservation->id,
             'admin_id' => $admin->id,
             'action' => ReservationAdminAction::ACTION_CANCELLED,
+        ]);
+    }
+
+    public function test_admin_can_accept_pending_reservation_without_creating_an_overlap(): void
+    {
+        $admin = $this->admin();
+        $reservation = $this->reservation([
+            'status' => Reservation::STATUS_PENDING,
+            'start_date' => today()->addDays(4),
+            'end_date' => today()->addDays(7),
+        ]);
+        $reason = 'Dates et disponibilité confirmées par le service administratif.';
+
+        $this->actingAs($admin)
+            ->patch(route('admin.reservations.accept', $reservation), ['reason' => $reason])
+            ->assertRedirect(route('admin.reservations.show', $reservation))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Reservation::STATUS_ACCEPTED, $reservation->fresh()->status);
+        $this->assertDatabaseHas('reservation_admin_actions', [
+            'reservation_id' => $reservation->id,
+            'admin_id' => $admin->id,
+            'action' => ReservationAdminAction::ACTION_ACCEPTED,
+            'reason' => $reason,
+        ]);
+    }
+
+    public function test_admin_acceptance_refuses_an_overlapping_accepted_reservation(): void
+    {
+        $equipment = Equipment::factory()->create(['status' => Equipment::STATUS_AVAILABLE]);
+        $overlap = Reservation::factory()->for($equipment, 'equipment')->create([
+            'status' => Reservation::STATUS_ACCEPTED,
+            'start_date' => today()->addDays(4),
+            'end_date' => today()->addDays(7),
+        ]);
+        $pending = Reservation::factory()->for($equipment, 'equipment')->create([
+            'status' => Reservation::STATUS_PENDING,
+            'start_date' => today()->addDays(6),
+            'end_date' => today()->addDays(8),
+        ]);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.reservations.accept', $pending), [
+                'reason' => 'Vérification administrative de la demande.',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertSame(Reservation::STATUS_ACCEPTED, $overlap->fresh()->status);
+        $this->assertSame(Reservation::STATUS_PENDING, $pending->fresh()->status);
+        $this->assertDatabaseMissing('reservation_admin_actions', [
+            'reservation_id' => $pending->id,
+        ]);
+    }
+
+    public function test_admin_can_reject_pending_reservation_and_complete_only_finished_accepted_reservation(): void
+    {
+        $admin = $this->admin();
+        $pending = $this->reservation(['status' => Reservation::STATUS_PENDING]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.reservations.reject', $pending), [
+                'reason' => 'La demande ne satisfait pas les règles de réservation.',
+            ])
+            ->assertSessionHas('success');
+        $this->assertSame(Reservation::STATUS_REJECTED, $pending->fresh()->status);
+
+        $future = $this->reservation([
+            'status' => Reservation::STATUS_ACCEPTED,
+            'start_date' => today()->addDays(2),
+            'end_date' => today()->addDays(4),
+        ]);
+        $this->patch(route('admin.reservations.complete', $future), [
+            'reason' => 'Tentative de clôture prématurée à refuser.',
+        ])->assertSessionHas('error');
+        $this->assertSame(Reservation::STATUS_ACCEPTED, $future->fresh()->status);
+
+        $finished = $this->reservation([
+            'status' => Reservation::STATUS_ACCEPTED,
+            'start_date' => today()->subDays(4),
+            'end_date' => today()->subDay(),
+        ]);
+        $this->patch(route('admin.reservations.complete', $finished), [
+            'reason' => 'Période de location terminée et vérifiée.',
+        ])->assertSessionHas('success');
+        $this->assertSame(Reservation::STATUS_COMPLETED, $finished->fresh()->status);
+        $this->assertDatabaseHas('reservation_admin_actions', [
+            'reservation_id' => $finished->id,
+            'admin_id' => $admin->id,
+            'action' => ReservationAdminAction::ACTION_COMPLETED,
         ]);
     }
 
